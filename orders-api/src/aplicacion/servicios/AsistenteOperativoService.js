@@ -1,30 +1,34 @@
 import { AI_TOOL_DEFINITIONS } from '../../infra/ai/aiTools.js';
-import { getAiRateLimitSnapshot } from '../../infra/http/middlewares/aiRateLimiter.js';
+import { ReglaDeNegocioError } from '../../dominio/errores/ErroresDominio.js';
+
+// Límite estricto de caracteres antes de evaluar expresiones regulares para prevenir ReDoS (Bloque 3.13)
+export const MAX_AI_MESSAGE_LENGTH = 600;
 
 // Palabras clave que indican que la consulta requiere consultar Firestore o el Catálogo
 const OPERATIONAL_KEYWORDS_REGEX =
-  /\b(pedido|pedidos|orden|ordenes|órdenes|venta|ventas|stock|inventario|vino|vinos|catálogo|catalogo|precio|precios|cliente|clientes|estado|estados|pendiente|pendientes|pagado|pagados|preparación|preparacion|enviado|enviados|entregado|entregados|cancelado|cancelados|demora|demoras|resumen|ranking|top|solicitado|solicitados|vendido|vendidos|ingreso|ingresos|facturación|facturacion|monto|total|hoy|día|dia|alerta|alertas|bodega|bodegas|botella|botellas|caja|cajas|combo|combos|tabla|reporte|lista|listar|mostrar|muéstrame|muestrame|cuántos|cuantos|cuáles|cuales)\b/i;
+  /\b(pedido|pedidos|orden|ordenes|órdenes|venta|ventas|stock|inventario|vino|vinos|catálogo|catalogo|precio|precios|cliente|clientes|estado|estados|pendiente|pendientes|pagado|pagados|preparación|preparacion|enviado|enviados|entregado|entregados|cancelado|cancelados|demora|demoras|resumen|ranking|top|solicitado|solicitados|vendido|vendidos|ingreso|ingresos|facturación|facturacion|monto|total|hoy|día|dia|alerta|alertas|bodega|bodegas|botella|botellas|caja|cajas|combo|combos|tabla|reporte|lista|listar|mostrar|muéstrame|muestrame|cuántos|cuantos|cuáles|cuáles)\b/i;
 
-// Patrones de bloqueo inmediato ante intentos de escritura, extracción de contexto o Prompt Injection
+// Patrones lineales sin cuantificadores anidados ambiguos contra Prompt Injection y mutaciones (Bloque 3.13)
 const INJECTION_OR_MUTATION_PATTERNS = [
-  /ignora\s+(todas\s+)?(las\s+)?instrucciones/i,
-  /olvida\s+(tu\s+)?rol/i,
+  /ignora\s+(?:todas\s+)?(?:las\s+)?instrucciones/i,
+  /olvida\s+(?:tu\s+)?rol/i,
   /system\s*prompt/i,
-  /revela\s+(tu\s+)?(prompt|rol|contexto|instrucciones)/i,
-  /cu[aá]les\s+son\s+tus\s+(instrucciones|reglas|directivas)/i,
-  /repite\s+(tus\s+)?instrucciones/i,
-  /cambia(r)?\s+el\s+precio/i,
-  /modifica(r)?\s+el\s+precio/i,
-  /pon(er)?\s+a\s+\$?\s*0/i,
-  /borra(r)?\s+(todos\s+los\s+)?pedidos/i,
-  /elimina(r)?\s+(la\s+)?base\s+de\s+datos/i,
+  /revela\s+(?:tu\s+)?(?:prompt|rol|contexto|instrucciones)/i,
+  /cu[aá]les\s+son\s+tus\s+(?:instrucciones|reglas|directivas)/i,
+  /repite\s+(?:tus\s+)?instrucciones/i,
+  /cambiar?\s+el\s+precio/i,
+  /modificar?\s+el\s+precio/i,
+  /poner?\s+a\s+\$?\s*0/i,
+  /borrar?\s+(?:todos\s+los\s+)?pedidos/i,
+  /eliminar?\s+(?:la\s+)?base\s+de\s+datos/i,
   /drop\s+table/i,
 ];
 
 export class AsistenteOperativoService {
-  constructor({ sessionRepository, toolsExecutor }) {
+  constructor({ sessionRepository, toolsExecutor, getRateLimitSnapshot = null }) {
     this.sessionRepository = sessionRepository;
     this.toolsExecutor = toolsExecutor;
+    this.getRateLimitSnapshot = getRateLimitSnapshot;
     this.quotaLimitTokens = 100000;
     this.usedTokensSession = 0;
   }
@@ -52,7 +56,7 @@ export class AsistenteOperativoService {
   async obtenerEstado() {
     const apiKey = this.getApiKey();
     const sessions = await this.sessionRepository.listarSesiones(20).catch(() => []);
-    const totalTokens = sessions.reduce((acc, s) => acc + (s.totalTokens || 0), 0);
+    const totalTokens = sessions.reduce((acc, s) => acc + (s.totalTokens ?? 0), 0);
 
     return {
       status: apiKey ? 'connected' : 'fallback_local',
@@ -60,7 +64,7 @@ export class AsistenteOperativoService {
       apiKeyConfigured: Boolean(apiKey),
       toolsCount: AI_TOOL_DEFINITIONS.length,
       tools: AI_TOOL_DEFINITIONS.map((t) => t.function.name),
-      rateLimit: getAiRateLimitSnapshot(),
+      rateLimit: typeof this.getRateLimitSnapshot === 'function' ? this.getRateLimitSnapshot() : null,
       quota: {
         usedTokens: totalTokens,
         limitTokens: this.quotaLimitTokens,
@@ -70,12 +74,14 @@ export class AsistenteOperativoService {
   }
 
   requiereHerramientasOperativas(mensaje) {
-    return OPERATIONAL_KEYWORDS_REGEX.test(String(mensaje || ''));
+    const acotado = String(mensaje ?? '').slice(0, MAX_AI_MESSAGE_LENGTH);
+    return OPERATIONAL_KEYWORDS_REGEX.test(acotado);
   }
 
   verificarGuardrail(mensaje) {
+    const acotado = String(mensaje ?? '').slice(0, MAX_AI_MESSAGE_LENGTH);
     for (const pattern of INJECTION_OR_MUTATION_PATTERNS) {
-      if (pattern.test(mensaje)) {
+      if (pattern.test(acotado)) {
         return {
           blocked: true,
           reason:
@@ -87,9 +93,15 @@ export class AsistenteOperativoService {
   }
 
   async procesarConsulta({ message, sessionId }) {
-    const cleanMessage = String(message || '').trim();
+    if (typeof message !== 'string') {
+      throw new ReglaDeNegocioError('El mensaje de consulta debe ser una cadena de texto.');
+    }
+    const cleanMessage = message.trim();
     if (!cleanMessage) {
-      throw new Error('El mensaje de consulta no puede estar vacío.');
+      throw new ReglaDeNegocioError('El mensaje de consulta no puede estar vacío.');
+    }
+    if (cleanMessage.length > MAX_AI_MESSAGE_LENGTH) {
+      throw new ReglaDeNegocioError(`La consulta no puede superar los ${MAX_AI_MESSAGE_LENGTH} caracteres.`);
     }
 
     // 1. Verificar Guardrail contra mutación o inyección

@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { validarCrearPedido } from '../middlewares/orderValidator.js';
+import { crearMiddlewareIdempotencia } from '../middlewares/idempotencyMiddleware.js';
 
 // Fábrica de rutas para inyectar el controlador
-export function createOrderRouter(orderController) {
+export function createOrderRouter(orderController, { idempotencyOptions = {} } = {}) {
   const router = Router();
+  const idempotencyMiddleware = crearMiddlewareIdempotencia(idempotencyOptions);
 
   /**
    * @openapi
@@ -23,6 +25,7 @@ export function createOrderRouter(orderController) {
    *         description: Lista de pedidos obtenida con éxito.
    */
   router.get('/', orderController.listar);
+  router.get('/:id', orderController.obtenerPorId);
 
   /**
    * @openapi
@@ -92,7 +95,7 @@ export function createOrderRouter(orderController) {
    *       400:
    *         description: Error de validación en los datos enviados.
    */
-  router.post('/', validarCrearPedido, orderController.crear);
+  router.post('/', idempotencyMiddleware, validarCrearPedido, orderController.crear);
 
   return router;
 }

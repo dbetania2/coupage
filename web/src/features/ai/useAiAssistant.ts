@@ -257,9 +257,17 @@ function useAiAssistantStore() {
       setMessages((prev) => [...prev, optimisticUserMsg]);
 
       try {
+        const idempotencyKey =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `ai-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
         const res = await fetch(`${ORDERS_API_URL}/ai/chat`, {
           method: 'POST',
-          headers: getHeaders(),
+          headers: {
+            ...getHeaders(),
+            'Idempotency-Key': idempotencyKey,
+          },
           body: JSON.stringify({
             message: clean,
             sessionId: activeSessionId,
