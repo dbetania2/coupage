@@ -54,8 +54,8 @@ const FALLBACK_LOCAL_ORDERS: Order[] = [
     id: 'ord-seed-1',
     orderNumber: 'ORD-2026-0001',
     customer: {
-      name: 'Agustín Del Grecco',
-      email: 'agustin.delgrecco@email.com',
+      name: 'Martín Echeverría',
+      email: 'martin.echeverria@correo.com',
       phone: '+54 9 362 411-2233',
       shippingAddress: 'Av. Sarmiento 1250, Resistencia, Chaco',
     },
@@ -71,7 +71,7 @@ const FALLBACK_LOCAL_ORDERS: Order[] = [
       {
         productId: 204,
         saleModeId: 1,
-        productName: 'Queso Brie Fermier Selección Coupage',
+        productName: 'Queso Brie Fermier Selección',
         unitPrice: 12500,
         quantity: 1,
         subtotal: 12500,
@@ -92,8 +92,8 @@ const FALLBACK_LOCAL_ORDERS: Order[] = [
     id: 'ord-seed-2',
     orderNumber: 'ORD-2026-0002',
     customer: {
-      name: 'Daiana Satina',
-      email: 'daiana.satina@email.com',
+      name: 'Valeria Mendoza',
+      email: 'valeria.mendoza@correo.com',
       phone: '+54 9 362 455-6677',
       shippingAddress: 'Julio A. Roca 450, Piso 3B, Resistencia, Chaco',
     },
@@ -127,8 +127,8 @@ const FALLBACK_LOCAL_ORDERS: Order[] = [
     id: 'ord-seed-3',
     orderNumber: 'ORD-2026-0003',
     customer: {
-      name: 'Santiago Gallardi',
-      email: 'santiago.gallardi@email.com',
+      name: 'Lucas Benítez',
+      email: 'lucas.benitez@correo.com',
       phone: '+54 9 379 488-9900',
       shippingAddress: 'Costanera Gral. San Martín 800, Corrientes',
     },
@@ -187,16 +187,97 @@ export function formatMoney(value: number): string {
   return `$${Number(value || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-/** Badge accesible: color + ícono + texto (WCAG, regla del 8% de daltonismo) */
-export function getStatusMeta(status: string): { className: string; icon: string } {
+export interface StatusSemanticMeta {
+  className: string;
+  icon: string;
+  toneKey: 'pendiente' | 'confirmado' | 'preparado' | 'entregado' | 'cancelado' | 'rechazado';
+  solidColorVar: string;
+  bgColorVar: string;
+  borderColorVar: string;
+  textColorVar: string;
+}
+
+/**
+ * Fuente única de verdad semántica para los 6 estados de pedido en todo el Admin:
+ * - PENDIENTE -> Ámbar / Amarillo
+ * - CONFIRMADO -> Azul
+ * - PREPARADO -> Violeta / Índigo
+ * - ENTREGADO -> Verde
+ * - CANCELADO -> Gris neutro
+ * - RECHAZADO -> Rojo
+ */
+export function getStatusMeta(status: string): StatusSemanticMeta {
   switch (status) {
-    case 'PENDIENTE': return { className: 'badge-pendiente', icon: '⏳' };
-    case 'CONFIRMADO': return { className: 'badge-confirmado', icon: '✓' };
-    case 'PREPARADO': return { className: 'badge-preparado', icon: '📦' };
-    case 'ENTREGADO': return { className: 'badge-completado', icon: '🏁' };
-    case 'RECHAZADO': return { className: 'badge-rechazado', icon: '✕' };
-    case 'CANCELADO': return { className: 'badge-cancelado', icon: '⊘' };
-    default: return { className: '', icon: '•' };
+    case 'PENDIENTE':
+      return {
+        className: 'badge-pendiente',
+        icon: '⏳',
+        toneKey: 'pendiente',
+        solidColorVar: 'var(--status-pendiente-solid)',
+        bgColorVar: 'var(--status-pendiente-bg)',
+        borderColorVar: 'var(--status-pendiente-border)',
+        textColorVar: 'var(--status-pendiente-text)',
+      };
+    case 'CONFIRMADO':
+      return {
+        className: 'badge-confirmado',
+        icon: '✓',
+        toneKey: 'confirmado',
+        solidColorVar: 'var(--status-confirmado-solid)',
+        bgColorVar: 'var(--status-confirmado-bg)',
+        borderColorVar: 'var(--status-confirmado-border)',
+        textColorVar: 'var(--status-confirmado-text)',
+      };
+    case 'PREPARADO':
+      return {
+        className: 'badge-preparado',
+        icon: '📦',
+        toneKey: 'preparado',
+        solidColorVar: 'var(--status-preparado-solid)',
+        bgColorVar: 'var(--status-preparado-bg)',
+        borderColorVar: 'var(--status-preparado-border)',
+        textColorVar: 'var(--status-preparado-text)',
+      };
+    case 'ENTREGADO':
+      return {
+        className: 'badge-completado',
+        icon: '🏁',
+        toneKey: 'entregado',
+        solidColorVar: 'var(--status-entregado-solid)',
+        bgColorVar: 'var(--status-entregado-bg)',
+        borderColorVar: 'var(--status-entregado-border)',
+        textColorVar: 'var(--status-entregado-text)',
+      };
+    case 'CANCELADO':
+      return {
+        className: 'badge-cancelado',
+        icon: '⊘',
+        toneKey: 'cancelado',
+        solidColorVar: 'var(--status-cancelado-solid)',
+        bgColorVar: 'var(--status-cancelado-bg)',
+        borderColorVar: 'var(--status-cancelado-border)',
+        textColorVar: 'var(--status-cancelado-text)',
+      };
+    case 'RECHAZADO':
+      return {
+        className: 'badge-rechazado',
+        icon: '✕',
+        toneKey: 'rechazado',
+        solidColorVar: 'var(--status-rechazado-solid)',
+        bgColorVar: 'var(--status-rechazado-bg)',
+        borderColorVar: 'var(--status-rechazado-border)',
+        textColorVar: 'var(--status-rechazado-text)',
+      };
+    default:
+      return {
+        className: 'badge-cancelado',
+        icon: '•',
+        toneKey: 'cancelado',
+        solidColorVar: 'var(--status-cancelado-solid)',
+        bgColorVar: 'var(--status-cancelado-bg)',
+        borderColorVar: 'var(--status-cancelado-border)',
+        textColorVar: 'var(--status-cancelado-text)',
+      };
   }
 }
 

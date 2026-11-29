@@ -96,9 +96,10 @@ export default function CartDrawer() {
       if (!res.ok) {
         const msg =
           data?.details?.join(' ') ||
+          data?.detail ||
           data?.message ||
           data?.error ||
-          `Error HTTP ${res.status} al registrar el pedido en orders-api.`;
+          'No pudimos registrar tu solicitud en este momento. Verificá los datos e intentá nuevamente.';
         setSubmitError(msg);
         setSubmitting(false);
         return;
@@ -111,7 +112,7 @@ export default function CartDrawer() {
       setStep('confirmation');
     } catch {
       setSubmitError(
-        'No se pudo conectar con orders-api (http://127.0.0.1:3000). Verificá que el servidor de Node.js esté corriendo.'
+        'No se pudo procesar tu solicitud en este momento. Por favor, intentá nuevamente en unos instantes.'
       );
     } finally {
       setSubmitting(false);
@@ -240,7 +241,7 @@ export default function CartDrawer() {
                 disabled={submitting}
                 className={styles.ctaPrimary}
               >
-                {submitting ? 'Enviando a Firestore...' : 'Confirmar Solicitud de Pedido'}
+                {submitting ? 'Enviando solicitud...' : 'Confirmar Solicitud de Pedido'}
               </button>
               <button
                 type="button"

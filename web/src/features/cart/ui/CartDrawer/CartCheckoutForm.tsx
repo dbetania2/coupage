@@ -32,10 +32,9 @@ export default function CartCheckoutForm({
     <>
       <div className={styles.templateNotice}>
         <span className={styles.templateNoticeStrong}>
-          📌 Solicitud sin cobro automático (Conectado a POST /api/orders)
+          📌 Solicitud de Reserva sin pago inmediato
         </span>
-        Tu pedido se guardará en <strong>Cloud Firestore</strong> con estado inicial <code>PENDIENTE</code> para
-        que el personal verifique disponibilidad física en cava.
+        Completá tus datos para que nuestro equipo verifique disponibilidad en cava y se comunique con vos por WhatsApp para coordinar el pago y la entrega.
       </div>
 
       {submitError && (
@@ -61,7 +60,7 @@ export default function CartCheckoutForm({
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             className={styles.input}
-            placeholder="Ej: Agustín Del Grecco"
+            placeholder="Ej: Juan Pérez"
           />
         </div>
 

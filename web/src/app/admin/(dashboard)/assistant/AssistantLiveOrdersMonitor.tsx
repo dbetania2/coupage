@@ -1,8 +1,7 @@
 'use client';
 
-import React from 'react';
-import Link from 'next/link';
 import { Order, OrderStatus } from '@/features/orders/useOrders';
+import Link from 'next/link';
 import styles from './assistant.module.css';
 
 interface AssistantLiveOrdersMonitorProps {
@@ -57,36 +56,48 @@ export default function AssistantLiveOrdersMonitor({
           <button
             type="button"
             onClick={() => onSelectOrderFilter('PENDIENTE')}
-            className={`${styles.kpiBox} ${selectedOrderFilter === 'PENDIENTE' ? styles.kpiBoxActive : ''}`}
+            className={`${styles.kpiBox} ${styles.kpiBoxPending} ${selectedOrderFilter === 'PENDIENTE' ? styles.kpiBoxActive : ''}`}
           >
-            <span className={styles.kpiValue}>{counts.PENDIENTE}</span>
+            <div className={styles.kpiTopRow}>
+              <span className={styles.kpiValue}>{counts.PENDIENTE}</span>
+              <span className={styles.kpiIcon} aria-hidden="true">⏳</span>
+            </div>
             <span className={styles.kpiLabel}>Pendientes</span>
           </button>
 
           <button
             type="button"
             onClick={() => onSelectOrderFilter('CONFIRMADO')}
-            className={`${styles.kpiBox} ${selectedOrderFilter === 'CONFIRMADO' ? styles.kpiBoxActive : ''}`}
+            className={`${styles.kpiBox} ${styles.kpiBoxConfirmed} ${selectedOrderFilter === 'CONFIRMADO' ? styles.kpiBoxActive : ''}`}
           >
-            <span className={styles.kpiValue}>{counts.CONFIRMADO}</span>
+            <div className={styles.kpiTopRow}>
+              <span className={styles.kpiValue}>{counts.CONFIRMADO}</span>
+              <span className={styles.kpiIcon} aria-hidden="true">✓</span>
+            </div>
             <span className={styles.kpiLabel}>Confirmados</span>
           </button>
 
           <button
             type="button"
             onClick={() => onSelectOrderFilter('PREPARADO')}
-            className={`${styles.kpiBox} ${selectedOrderFilter === 'PREPARADO' ? styles.kpiBoxActive : ''}`}
+            className={`${styles.kpiBox} ${styles.kpiBoxPrepared} ${selectedOrderFilter === 'PREPARADO' ? styles.kpiBoxActive : ''}`}
           >
-            <span className={styles.kpiValue}>{counts.PREPARADO}</span>
+            <div className={styles.kpiTopRow}>
+              <span className={styles.kpiValue}>{counts.PREPARADO}</span>
+              <span className={styles.kpiIcon} aria-hidden="true">📦</span>
+            </div>
             <span className={styles.kpiLabel}>Preparados</span>
           </button>
 
           <button
             type="button"
             onClick={() => onSelectOrderFilter('ENTREGADO')}
-            className={`${styles.kpiBox} ${selectedOrderFilter === 'ENTREGADO' ? styles.kpiBoxActive : ''}`}
+            className={`${styles.kpiBox} ${styles.kpiBoxDelivered} ${selectedOrderFilter === 'ENTREGADO' ? styles.kpiBoxActive : ''}`}
           >
-            <span className={styles.kpiValue}>{counts.ENTREGADO}</span>
+            <div className={styles.kpiTopRow}>
+              <span className={styles.kpiValue}>{counts.ENTREGADO}</span>
+              <span className={styles.kpiIcon} aria-hidden="true">🏁</span>
+            </div>
             <span className={styles.kpiLabel}>Entregados</span>
           </button>
         </div>

@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useRef, useMemo, useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useAiAssistant } from '@/features/ai/useAiAssistant';
-import { useOrders, OrderStatus } from '@/features/orders/useOrders';
-import AssistantSessionsSidebar from './AssistantSessionsSidebar';
-import AssistantQuickPrompts, { QUICK_ACTIONS, PromptCategory } from './AssistantQuickPrompts';
+import { OrderStatus, useOrders } from '@/features/orders/useOrders';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import AssistantChatMessages from './AssistantChatMessages';
 import AssistantLiveOrdersMonitor from './AssistantLiveOrdersMonitor';
+import AssistantQuickPrompts, { PromptCategory, QUICK_ACTIONS } from './AssistantQuickPrompts';
+import AssistantSessionsSidebar from './AssistantSessionsSidebar';
 import styles from './assistant.module.css';
 
 const emptySubscribe = () => () => {};
@@ -46,7 +46,6 @@ export default function AdminAssistantPage() {
   const [queryText, setQueryText] = useState<string>('');
   const [sessionSearch, setSessionSearch] = useState<string>('');
   const [selectedOrderFilter, setSelectedOrderFilter] = useState<OrderStatus>('PENDIENTE');
-  const [productLookupText, setProductLookupText] = useState<string>('');
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const [confirmDeleteActive, setConfirmDeleteActive] = useState<boolean>(false);
 
@@ -93,16 +92,6 @@ export default function AdminAssistantPage() {
     const toSend = queryText;
     setQueryText('');
     void sendMessage(toSend);
-  };
-
-  const handleProductLookupSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const term = productLookupText.trim();
-    if (!term || loading) return;
-    setProductLookupText('');
-    void sendMessage(
-      `Buscá información sobre "${term}" tanto en el catálogo de productos como en las solicitudes de pedidos activas y mostrame precios y unidades solicitadas.`
-    );
   };
 
   const handleAnalyzeOrder = (
@@ -212,10 +201,10 @@ export default function AdminAssistantPage() {
           isMounted={isMounted}
           onSelectSession={(id) => void selectSession(id)}
           onDeleteSession={(id) => void deleteSession(id)}
-          productLookupText={productLookupText}
-          onProductLookupChange={setProductLookupText}
-          onProductLookupSubmit={handleProductLookupSubmit}
-          loading={loading}
+          onStartNewSession={() => {
+            startNewSession();
+            inputRef.current?.focus();
+          }}
           engineStatus={engineStatus}
         />
 
@@ -228,8 +217,8 @@ export default function AdminAssistantPage() {
                 <div className={styles.topBarTitle}>{activeSessionTitle}</div>
               </div>
 
-              <div className={styles.inlineRow}>
-                {lastAssistantMessage && (
+              {lastAssistantMessage && (
+                <div className={styles.inlineRow}>
                   <button
                     type="button"
                     className={styles.topBarBtn}
@@ -237,25 +226,19 @@ export default function AdminAssistantPage() {
                   >
                     {copiedIndex === -1 ? '✓ Copiado' : '📋 Copiar último reporte'}
                   </button>
-                )}
-                <button
-                  type="button"
-                  className={styles.topBarBtn}
-                  onClick={startNewSession}
-                  disabled={loading}
-                >
-                  + Nuevo Chat
-                </button>
-              </div>
+                </div>
+              )}
             </div>
 
-            <AssistantQuickPrompts
-              activeCategory={activeCategory}
-              onSelectCategory={setActiveCategory}
-              visibleActions={visibleActions}
-              loading={loading}
-              onSendMessage={(prompt) => void sendMessage(prompt)}
-            />
+            {messages.length > 0 && (
+              <AssistantQuickPrompts
+                activeCategory={activeCategory}
+                onSelectCategory={setActiveCategory}
+                visibleActions={visibleActions}
+                loading={loading}
+                onSendMessage={(prompt) => void sendMessage(prompt)}
+              />
+            )}
 
             <AssistantChatMessages
               messages={messages}
@@ -263,6 +246,10 @@ export default function AdminAssistantPage() {
               copiedIndex={copiedIndex}
               onCopyText={(text, idx) => void handleCopyText(text, idx)}
               messagesEndRef={messagesEndRef}
+              activeCategory={activeCategory}
+              onSelectCategory={setActiveCategory}
+              visibleActions={visibleActions}
+              onSendMessage={(prompt) => void sendMessage(prompt)}
             />
 
             <form className={styles.chatInputArea} onSubmit={handleFormSubmit}>
@@ -274,7 +261,7 @@ export default function AdminAssistantPage() {
                   onChange={(e) => setQueryText(e.target.value)}
                   disabled={loading}
                   className={styles.chatInput}
-                  placeholder="Escribí una pregunta sobre pedidos, armado de cajas, estados o catálogo..."
+                  placeholder="Escribí una pregunta..."
                   aria-label="Escribir consulta para el asistente"
                 />
                 <button

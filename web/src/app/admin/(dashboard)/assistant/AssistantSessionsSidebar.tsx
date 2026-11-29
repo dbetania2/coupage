@@ -1,7 +1,6 @@
 'use client';
 
-import React from 'react';
-import { AiSessionSummary, AiEngineStatus } from '@/features/ai/useAiAssistant';
+import { AiEngineStatus, AiSessionSummary } from '@/features/ai/useAiAssistant';
 import styles from './assistant.module.css';
 
 interface AssistantSessionsSidebarProps {
@@ -14,15 +13,11 @@ interface AssistantSessionsSidebarProps {
   isMounted: boolean;
   onSelectSession: (id: string) => void;
   onDeleteSession: (id: string) => void;
-  productLookupText: string;
-  onProductLookupChange: (val: string) => void;
-  onProductLookupSubmit: (e: React.FormEvent) => void;
-  loading: boolean;
+  onStartNewSession: () => void;
   engineStatus: AiEngineStatus | null;
 }
 
 export default function AssistantSessionsSidebar({
-  sessions,
   filteredSessions,
   activeSessionId,
   sessionSearch,
@@ -31,21 +26,19 @@ export default function AssistantSessionsSidebar({
   isMounted,
   onSelectSession,
   onDeleteSession,
-  productLookupText,
-  onProductLookupChange,
-  onProductLookupSubmit,
-  loading,
+  onStartNewSession,
   engineStatus,
 }: AssistantSessionsSidebarProps) {
   return (
     <aside className={styles.colSessions} aria-label="Historial de conversaciones">
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2 className={styles.cardTitle}>Conversaciones</h2>
-          <span className={`${styles.statusPill} ${styles.statusInfo}`}>
-            {sessions.length} guardadas
-          </span>
-        </div>
+      <section className={`${styles.card} ${styles.sessionsMainCard}`}>
+        <button
+          type="button"
+          onClick={onStartNewSession}
+          className={`${styles.btnSecondary} ${styles.fullWidth}`}
+        >
+          + Nueva Conversación
+        </button>
 
         <input
           type="search"
@@ -65,11 +58,27 @@ export default function AssistantSessionsSidebar({
 
         <div className={styles.sessionList}>
           {filteredSessions.length === 0 ? (
-            <p className={styles.emptyText}>
-              {sessionSearch
-                ? 'No se encontraron conversaciones con ese nombre.'
-                : 'Todavía no hay conversaciones guardadas. Enviá una consulta para iniciar.'}
-            </p>
+            <div className={styles.emptySessionsState}>
+              <svg
+                width="26"
+                height="26"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className={styles.emptySessionsIcon}
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <p className={styles.emptyText}>
+                {sessionSearch
+                  ? 'No se encontraron conversaciones'
+                  : 'No hay conversaciones guardadas'}
+              </p>
+            </div>
           ) : (
             filteredSessions.map((sess) => (
               <div
@@ -112,42 +121,9 @@ export default function AssistantSessionsSidebar({
         </div>
       </section>
 
-      {/* Buscador Rápido por Etiqueta o Bodega */}
-      <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2 className={styles.cardTitle}>Consulta por Etiqueta</h2>
-          <span className={`${styles.statusPill} ${styles.statusInfo}`}>Catálogo + Pedidos</span>
-        </div>
-        <p className={styles.helperText}>
-          Verificá al instante cuántas unidades se solicitaron de un vino o bodega y su precio
-          vigente:
-        </p>
-        <form onSubmit={onProductLookupSubmit} className={styles.stackForm}>
-          <input
-            type="text"
-            value={productLookupText}
-            onChange={(e) => onProductLookupChange(e.target.value)}
-            disabled={loading}
-            placeholder="Ej: Malbec, Rutini, Luigi Bosca..."
-            className={styles.searchBox}
-            aria-label="Nombre de vino o bodega a consultar"
-          />
-          <button
-            type="submit"
-            disabled={loading || !productLookupText.trim()}
-            className={`${styles.btnSecondary} ${styles.fullWidth}`}
-          >
-            🔍 Consultar demanda y precio
-          </button>
-        </form>
-      </section>
-
       {/* Capacidad y Estado del Servicio */}
       <section className={styles.card}>
-        <div className={styles.cardHeader}>
-          <h2 className={styles.cardTitle}>Capacidad Operativa</h2>
-          <span className={`${styles.statusPill} ${styles.statusSuccess}`}>Disponible</span>
-        </div>
+        <h2 className={styles.cardTitle}>Capacidad Operativa</h2>
 
         <div className={styles.capacityList}>
           <div className={styles.capacityRow}>

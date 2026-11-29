@@ -36,9 +36,9 @@ export default function AdminOrdersPage() {
   return (
     <div>
       <AdminPageHeader
-        eyebrow={<>HU4 · T23 &amp; T24 · orders-api + Cloud Firestore</>}
-        title="Gestión de Solicitudes de Pedido y Trazabilidad"
-        subtitle={<>Datos reales desde <code>GET /api/orders</code>.</>}
+        eyebrow="Operaciones y Despacho"
+        title="Gestión de Solicitudes de Pedido"
+        subtitle="Consultá el detalle de cada pedido, verificá disponibilidad en cava y revisá su historial de auditoría."
         actions={
           <>
             <button type="button" onClick={reload} className="btn-admin btn-admin-secondary">
@@ -58,12 +58,11 @@ export default function AdminOrdersPage() {
 
       {error && <AdminAlert variant="danger">⚠️ {error}</AdminAlert>}
 
-      {/* Regla de negocio: Máquina de Estados */}
+      {/* Flujo operativo de pedidos */}
       <AdminAlert variant="note">
-        <strong>📌 Máquina de Estados (T18):</strong>{' '}
-        <code>PENDIENTE → CONFIRMADO → PREPARADO → ENTREGADO</code>. Desde <code>PENDIENTE</code> o{' '}
-        <code>CONFIRMADO</code> se puede pasar a <code>RECHAZADO</code> o <code>CANCELADO</code>.{' '}
-        <code>ENTREGADO</code> y <code>RECHAZADO</code> son terminales (HTTP 422).
+        <strong>📌 Flujo Operativo de Pedidos:</strong>{' '}
+        <code>PENDIENTE → CONFIRMADO → PREPARADO → ENTREGADO</code>. Los pedidos en estado{' '}
+        <code>ENTREGADO</code>, <code>RECHAZADO</code> o <code>CANCELADO</code> se consideran finalizados.
       </AdminAlert>
 
       {/* Búsqueda y Pestañas */}
@@ -108,7 +107,7 @@ export default function AdminOrdersPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={6} className="table-empty-cell">Cargando pedidos desde Firestore...</td></tr>
+                  <tr><td colSpan={6} className="table-empty-cell">Cargando pedidos...</td></tr>
                 ) : filteredRows.length === 0 ? (
                   <tr><td colSpan={6} className="table-empty-cell">No hay pedidos para este filtro.</td></tr>
                 ) : filteredRows.map((order) => {
@@ -150,7 +149,7 @@ export default function AdminOrdersPage() {
 
           <div className="admin-table-footer">
             <span>Mostrando {filteredRows.length} de {orders.length} pedidos</span>
-            <span>Ordenado por <code>createdAt</code> desc.</span>
+            <span>Ordenados del más reciente al más antiguo</span>
           </div>
         </div>
 
@@ -182,7 +181,7 @@ export default function AdminOrdersPage() {
 
               <div>
                 <label htmlFor="audit-note-input" className="admin-label admin-label-upper">
-                  Nota de Auditoría (campo <code>note</code>)
+                  Nota Operativa / Observación
                 </label>
                 <textarea
                   id="audit-note-input"
@@ -192,9 +191,6 @@ export default function AdminOrdersPage() {
                   onChange={(e) => setAuditNote(e.target.value)}
                   placeholder="Ej: Stock verificado en cava, 2 cajas separadas"
                 />
-                <p className="admin-hint-warning">
-                  ⚠️ Botones deshabilitados hasta implementar <code>PATCH /api/orders/:id/status</code> en orders-api (T18).
-                </p>
 
                 <div className="admin-status-grid mb-md">
                   <button type="button" disabled className="badge-status badge-action badge-confirmado">✓ CONFIRMADO</button>
@@ -217,13 +213,13 @@ export default function AdminOrdersPage() {
         </aside>
       </div>
 
-      {/* MODAL T24: Detalle y Línea de Tiempo de Auditoría (datos reales) */}
+      {/* Modal: Detalle y Línea de Tiempo de Auditoría */}
       {selectedOrder && (
         <AdminModal
           isOpen={isAuditModalOpen}
           onClose={closeAuditModal}
           maxWidth={760}
-          eyebrow="T24 · Trazabilidad Inmutable"
+          eyebrow="Historial del Pedido"
           title={`Auditoría — ${selectedOrder.orderNumber || selectedOrder.id}`}
           footer={
             <button type="button" onClick={closeAuditModal} className="btn-admin btn-admin-primary">
@@ -263,7 +259,7 @@ export default function AdminOrdersPage() {
 
           <section className="admin-card">
             <h3 className="admin-modal-section-title mb-md">
-              3. Línea de Tiempo (<code>history</code>)
+              3. Línea de Tiempo de Estados
             </h3>
             <div className="admin-timeline admin-timeline-bordered">
               {(selectedOrder.history || []).map((evt, idx) => {

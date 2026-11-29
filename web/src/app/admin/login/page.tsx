@@ -77,7 +77,7 @@ export default function AdminLoginPage() {
       }
     } catch (err) {
       console.error('Error al iniciar sesión:', err);
-      setErrorMessage('No se pudo establecer conexión con el backend (catalog-api). Verifique que esté activo.');
+      setErrorMessage('No se pudo establecer conexión con el servidor. Intentá nuevamente en unos instantes.');
       setIsLoading(false);
     }
   };
@@ -89,7 +89,7 @@ export default function AdminLoginPage() {
           <span className={styles.badge}>Acceso Restringido</span>
           <h1 className={styles.title}>Panel Administrativo</h1>
           <p className={styles.subtitle}>
-            Inicie sesión con su cuenta de administrador para gestionar el catálogo y stock de Coupage.
+            Inicie sesión con su cuenta de administrador para gestionar el catálogo y los pedidos de Tu Gusto Gourmet.
           </p>
         </div>
 

@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
 import {
   AiChatMessage,
-  parseMarkdownBlocks,
   MarkdownTableBlock,
+  parseMarkdownBlocks,
 } from '@/features/ai/useAiAssistant';
+import React from 'react';
+import { PromptCategory, QuickActionPrompt } from './AssistantQuickPrompts';
 import styles from './assistant.module.css';
 
 function exportTableToCsv(table: MarkdownTableBlock, filename = 'reporte-asistente.csv') {
@@ -32,6 +33,10 @@ interface AssistantChatMessagesProps {
   copiedIndex: number | null;
   onCopyText: (text: string, idx: number) => void;
   messagesEndRef: React.RefObject<HTMLDivElement | null>;
+  activeCategory: PromptCategory;
+  onSelectCategory: (cat: PromptCategory) => void;
+  visibleActions: QuickActionPrompt[];
+  onSendMessage: (prompt: string) => void;
 }
 
 export default function AssistantChatMessages({
@@ -40,15 +45,71 @@ export default function AssistantChatMessages({
   copiedIndex,
   onCopyText,
   messagesEndRef,
+  activeCategory,
+  onSelectCategory,
+  visibleActions,
+  onSendMessage,
 }: AssistantChatMessagesProps) {
   return (
     <div className={styles.messagesViewport}>
       {messages.length === 0 ? (
-        <div className={styles.placeholderBanner}>
-          <strong>Asistente listo para tu turno operativo</strong>
-          <br />
-          Seleccioná cualquiera de los reportes frecuentes de arriba, hacé clic en un pedido de la
-          columna derecha para analizarlo, o escribí tu consulta abajo.
+        <div className={styles.welcomeCenterState}>
+          <strong className={styles.welcomeTitle}>Asistente listo para tu turno operativo</strong>
+          <p className={styles.welcomeDesc}>
+            Seleccioná cualquiera de los reportes frecuentes de abajo, hacé clic en un pedido de la
+            columna derecha para analizarlo, o escribí tu consulta abajo.
+          </p>
+
+          <div className={styles.welcomeTabsRow} role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === 'preparacion'}
+              onClick={() => onSelectCategory('preparacion')}
+              className={`${styles.welcomeTabPill} ${
+                activeCategory === 'preparacion' ? styles.welcomeTabPillActive : ''
+              }`}
+            >
+              📦 Armado en Cava
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === 'estados'}
+              onClick={() => onSelectCategory('estados')}
+              className={`${styles.welcomeTabPill} ${
+                activeCategory === 'estados' ? styles.welcomeTabPillActive : ''
+              }`}
+            >
+              ⏳ Control de Estados
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === 'catalogo'}
+              onClick={() => onSelectCategory('catalogo')}
+              className={`${styles.welcomeTabPill} ${
+                activeCategory === 'catalogo' ? styles.welcomeTabPillActive : ''
+              }`}
+            >
+              🍷 Demanda y Catálogo
+            </button>
+          </div>
+
+          <div className={styles.welcomeChipsRow}>
+            {visibleActions.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                disabled={loading}
+                onClick={() => onSendMessage(item.promptText)}
+                className={styles.welcomePromptChip}
+              >
+                <span>{item.title}</span>
+                <span className={styles.chipArrow}>→</span>
+              </button>
+            ))}
+          </div>
         </div>
       ) : (
         messages.map((msg, idx) => {
@@ -71,7 +132,7 @@ export default function AssistantChatMessages({
                   <strong className={styles.bubbleAuthor}>Asistente Operativo</strong>
                   {traces.length > 0 && (
                     <span className={`${styles.statusPill} ${styles.statusInfo}`}>
-                      ✓ Datos en vivo ({traces.map((t) => t.source.split(' ')[0]).join(' + ')})
+                      ✓ Datos en vivo verificados
                     </span>
                   )}
                 </div>

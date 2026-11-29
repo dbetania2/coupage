@@ -49,9 +49,9 @@ export default function AdminCustomersPage() {
   return (
     <div>
       <AdminPageHeader
-        eyebrow="Directorio de Solicitantes · Cloud Firestore (orders-api)"
+        eyebrow="Directorio de Solicitantes"
         title="Clientes y Datos de Contacto"
-        subtitle={`Compradores reales registrados en las solicitudes de pedido de Cloud Firestore (${customers.length} clientes únicos).`}
+        subtitle={`Compradores registrados en las solicitudes de pedido (${customers.length} clientes únicos).`}
       />
 
       {error && <AdminAlert variant="danger">⚠️ {error}</AdminAlert>}
@@ -71,11 +71,11 @@ export default function AdminCustomersPage() {
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={6} className="table-empty-cell">Cargando clientes desde Firestore...</td>
+                <td colSpan={6} className="table-empty-cell">Cargando clientes...</td>
               </tr>
             ) : customers.length === 0 ? (
               <tr>
-                <td colSpan={6} className="table-empty-cell">No hay clientes registrados aún en Firestore.</td>
+                <td colSpan={6} className="table-empty-cell">No hay clientes registrados aún.</td>
               </tr>
             ) : (
               customers.map((c) => {
