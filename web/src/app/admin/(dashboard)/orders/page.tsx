@@ -58,13 +58,6 @@ export default function AdminOrdersPage() {
 
       {error && <AdminAlert variant="danger">⚠️ {error}</AdminAlert>}
 
-      {/* Flujo operativo de pedidos */}
-      <AdminAlert variant="note">
-        <strong>📌 Flujo Operativo de Pedidos:</strong>{' '}
-        <code>PENDIENTE → CONFIRMADO → PREPARADO → ENTREGADO</code>. Los pedidos en estado{' '}
-        <code>ENTREGADO</code>, <code>RECHAZADO</code> o <code>CANCELADO</code> se consideran finalizados.
-      </AdminAlert>
-
       {/* Búsqueda y Pestañas */}
       <div className="admin-filter-bar">
         <input
