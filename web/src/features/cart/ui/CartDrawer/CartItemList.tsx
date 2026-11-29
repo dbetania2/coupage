@@ -24,8 +24,8 @@ export default function CartItemList({
         <span className={styles.templateNoticeStrong}>
           Tu solicitud aún no tiene productos seleccionados
         </span>
-        Explorá el catálogo público de vinos, licores y delicatessen y presioná{' '}
-        <strong>&quot;Agregar a Solicitud&quot;</strong> para cargar productos reales de la base de datos.
+        Explorá nuestro catálogo de vinos, licores y delicatessen y presioná{' '}
+        <strong>&quot;Agregar al Carrito&quot;</strong> para armar tu pedido.
         <div className={styles.itemsContainer}>
           <Link
             href="/catalogo"

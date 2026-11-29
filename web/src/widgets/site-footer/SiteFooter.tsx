@@ -44,7 +44,6 @@ export default function SiteFooter() {
               <ul className={styles.linkList}>
                 <li><Link href="/#historia">Nuestra Historia</Link></li>
                 <li><Link href="/catalogo">Catálogo Completo</Link></li>
-                <li><Link href="/seguimiento">Seguimiento de Pedido</Link></li>
                 <li><Link href="/admin/login">Acceso Personal / Admin</Link></li>
               </ul>
             </div>

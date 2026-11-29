@@ -116,7 +116,7 @@ export default function Home() {
           </div>
           
           {loading ? (
-            <p className={styles.loadingText}>Cargando productos de la base de datos...</p>
+            <p className={styles.loadingText}>Cargando catálogo de productos...</p>
           ) : (
             <ProductGrid products={products} />
           )}

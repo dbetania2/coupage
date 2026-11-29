@@ -52,7 +52,7 @@ export default function ProductDetailPage() {
   if (loading) {
     return (
       <main className={styles.emptyState}>
-        Cargando joya seleccionada desde la base de datos...
+        Cargando detalles del producto...
       </main>
     );
   }
@@ -62,10 +62,10 @@ export default function ProductDetailPage() {
       <main className={styles.emptyState}>
         <h2 className={styles.notFoundTitle}>Producto no encontrado</h2>
         <p className={styles.notFoundDesc}>
-          La joya gastronómica solicitada no está disponible o el servidor de catálogo no está activo.
+          El producto solicitado no se encuentra disponible en este momento.
         </p>
         <Link href="/catalogo" className={styles.notFoundLink}>
-          ← Volver al Catálogo Público
+          ← Volver al Catálogo
         </Link>
       </main>
     );
@@ -102,7 +102,7 @@ export default function ProductDetailPage() {
     <div className={styles.container}>
       <div className={styles.breadcrumb}>
         <Link href="/catalogo" className={styles.backLink}>
-          ← Volver al Catálogo Público
+          ← Volver al Catálogo
         </Link>
       </div>
 

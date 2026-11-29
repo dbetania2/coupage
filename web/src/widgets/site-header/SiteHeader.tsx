@@ -84,13 +84,12 @@ export default function SiteHeader() {
             </Link>
           </div>
 
-          {/* Navegación centrada (Ley de Hick: 5 opciones principales) */}
+          {/* Navegación centrada */}
           <nav className={styles.navCenter} aria-label="Navegación principal">
             <Link href="/" className={styles.navLink}>Inicio</Link>
             <Link href="/catalogo" className={styles.navLink}>Catálogo</Link>
             <Link href="/#colecciones" className={styles.navLink}>Colecciones</Link>
             <Link href="/#bodega" className={styles.navLink}>Bodega de Autor</Link>
-            <Link href="/seguimiento" className={styles.navLink}>Seguimiento</Link>
           </nav>
 
           {/* Acciones derecha */}
@@ -162,7 +161,6 @@ export default function SiteHeader() {
               <Link href="/catalogo" className={styles.mobileNavLink} onClick={() => setIsMobileMenuOpen(false)}>Catálogo</Link>
               <Link href="/#colecciones" className={styles.mobileNavLink} onClick={() => setIsMobileMenuOpen(false)}>Colecciones</Link>
               <Link href="/#bodega" className={styles.mobileNavLink} onClick={() => setIsMobileMenuOpen(false)}>Bodega de Autor</Link>
-              <Link href="/seguimiento" className={styles.mobileNavLink} onClick={() => setIsMobileMenuOpen(false)}>Seguimiento de Pedido</Link>
               <Link href="/admin/login" className={styles.mobileNavLink} onClick={() => setIsMobileMenuOpen(false)}>Acceso Administrador</Link>
             </nav>
           </div>
@@ -181,7 +179,7 @@ export default function SiteHeader() {
           <div className={styles.searchModal} onClick={(e) => e.stopPropagation()}>
             <div className={styles.searchHeader}>
               <h2 id="quick-search-title" className={styles.searchTitle}>
-                Buscar en el Catálogo (Django Catalog API)
+                Buscar en el Catálogo
               </h2>
               <button
                 type="button"
@@ -226,7 +224,7 @@ export default function SiteHeader() {
                       >
                         <div>
                           <span className={styles.resultEyebrow}>
-                            {prod.brand?.name || 'Coupage'} · {prod.category?.name || 'Catálogo'}
+                            {prod.brand?.name || 'Tu Gusto Gourmet'} · {prod.category?.name || 'Catálogo'}
                           </span>
                           <div className={styles.resultTitle}>{prod.name}</div>
                         </div>
@@ -242,7 +240,7 @@ export default function SiteHeader() {
                 </div>
               ) : (
                 <span>
-                  No se encontraron resultados o <code>catalog-api</code> no está activo en <code>127.0.0.1:8000</code>.
+                  No se encontraron productos que coincidan con tu búsqueda.
                 </span>
               )}
             </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import styles from './CartDrawer.module.css';
 
 export interface CreatedOrderResponse {
@@ -28,16 +27,18 @@ export default function CartConfirmationView({
 }: CartConfirmationViewProps) {
   return (
     <div className={styles.confirmationBox}>
-      <span className={styles.eyebrow}>✓ Solicitud Registrada en Cloud Firestore</span>
+      <span className={styles.eyebrow}>✓ Solicitud Registrada</span>
       <h3 className={`${styles.title} ${styles.confirmationTitle}`}>
         {createdOrder
           ? '¡Tu solicitud de pedido fue enviada con éxito!'
-          : '[Aquí se mostrará la confirmación tras enviar tu solicitud]'}
+          : 'Aún no registraste una solicitud en esta sesión'}
       </h3>
 
-      <div className={styles.orderCodeBadge}>
-        {createdOrder ? createdOrder.orderNumber : '[Código de Seguimiento: ej. ORD-2026-0001]'}
-      </div>
+      {createdOrder && (
+        <div className={styles.orderCodeBadge}>
+          {createdOrder.orderNumber}
+        </div>
+      )}
 
       <div className={`${styles.templateNotice} ${styles.templateNoticeLeft}`}>
         <span className={styles.templateNoticeStrong}>
@@ -47,27 +48,24 @@ export default function CartConfirmationView({
           <>
             • <strong>Cliente:</strong> {createdOrder.customer.name} ({createdOrder.customer.phone})
             <br />• <strong>Entrega / Notas:</strong> {createdOrder.customer.shippingAddress}
-            <br />• <strong>Total Calculado en Servidor:</strong> $
+            <br />• <strong>Total:</strong> $
             {Number(createdOrder.totalAmount).toLocaleString('es-AR')}
+            <br />• Nuestro equipo se comunicará con vos por <strong>WhatsApp</strong> al número informado para confirmar disponibilidad, pago y envío.
           </>
         ) : (
           <>
-            • Revisá el estado de tu pedido o buscá cualquiera de las órdenes cargadas en la base de datos desde la pantalla de seguimiento.
+            • Al confirmar tu pedido, nuestro equipo se comunicará con vos por WhatsApp para coordinar el pago y la entrega.
           </>
         )}
       </div>
 
-      <Link
-        href={
-          createdOrder
-            ? `/seguimiento?order=${encodeURIComponent(createdOrder.orderNumber)}`
-            : '/seguimiento'
-        }
+      <button
+        type="button"
         onClick={onCloseCart}
         className={`${styles.ctaPrimary} ${styles.ctaSecondaryMargin}`}
       >
-        Consultar Seguimiento de Pedido →
-      </Link>
+        Entendido, volver a la tienda
+      </button>
     </div>
   );
 }
