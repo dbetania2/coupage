@@ -22,7 +22,7 @@ const QUICK_PROMPTS: QuickPrompt[] = [
   },
   {
     id: 'prompt-boxes',
-    label: 'Mostrame el ranking de los productos más solicitados en Firestore.',
+    label: 'Mostrame el ranking de los productos más solicitados.',
   },
 ];
 
@@ -193,8 +193,7 @@ export default function AdminAssistantWidget() {
                     🤖 Asistente Operativo Listo
                   </strong>
                   <p className={styles.assistantDesc}>
-                    Seleccioná una sugerencia rápida o escribí tu pregunta abajo para consultar en vivo los pedidos de
-                    Firestore y el catálogo de Django.
+                    Seleccioná una sugerencia rápida o escribí tu pregunta abajo para consultar en vivo los pedidos y el catálogo de productos.
                   </p>
                 </div>
               ) : (
@@ -211,19 +210,6 @@ export default function AdminAssistantWidget() {
                   const blocks = parseMarkdownBlocks(msg.content);
                   return (
                     <React.Fragment key={`w-msg-${idx}`}>
-                      {msg.toolTraces && msg.toolTraces.length > 0 && (
-                        <div className={styles.toolTraceBox}>
-                          <strong className={styles.toolTitle}>
-                            🔧 Tool Calling ejecutado en Node.js:
-                          </strong>
-                          {msg.toolTraces.map((t, tIdx) => (
-                            <div key={`${t.toolName}-${tIdx}`}>
-                              • <code>{t.toolName}()</code> → {t.source} ({t.durationMs}ms)
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
                       <div className={styles.assistantCard}>
                         <strong className={styles.assistantTitle}>
                           🤖 Respuesta del Asistente:

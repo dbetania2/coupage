@@ -228,7 +228,7 @@ function useAiAssistantStore() {
           setLastToolTraces(lastAssistant?.toolTraces || []);
         }
       } catch {
-        setError('No se pudo cargar la sesión seleccionada desde Firestore.');
+        setError('No se pudo cargar la conversación seleccionada.');
       }
     },
     [getHeaders]
@@ -294,8 +294,8 @@ function useAiAssistantStore() {
       } catch (err) {
         setError(
           err instanceof Error
-            ? `No se pudo procesar la consulta en orders-api: ${err.message}`
-            : 'Error de conexión con el motor de IA en orders-api (puerto 3000).'
+            ? `No se pudo procesar la consulta: ${err.message}`
+            : 'No se pudo establecer conexión con el asistente operativo.'
         );
       } finally {
         setLoading(false);
@@ -319,7 +319,7 @@ function useAiAssistantStore() {
         startNewSession();
         await refreshMetadata();
       } catch {
-        setError('No se pudo eliminar la sesión en Firestore.');
+        setError('No se pudo eliminar la conversación.');
       }
     },
     [activeSessionId, getHeaders, refreshMetadata, startNewSession]
