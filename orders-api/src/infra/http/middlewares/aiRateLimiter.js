@@ -1,12 +1,19 @@
+import { LimitePeticionesError } from '../../../dominio/errores/ErroresDominio.js';
+
 /**
- * Middleware de Rate Limiting en memoria para proteger la cuota del motor de IA.
- * Limita la cantidad de consultas por ventana de 60 segundos por IP.
+ * Middleware de Rate Limiting en memoria (Algoritmo Sliding Log - Bloque 3.12)
+ * para proteger la cuota del motor de IA.
+ * Limita la cantidad de consultas por ventana deslizante de 60 segundos por IP.
  */
 
 const WINDOW_MS = 60 * 1000;
-const MAX_REQUESTS_PER_WINDOW = Number(process.env.AI_RATE_LIMIT_PER_MIN || 12);
+const MAX_REQUESTS_PER_WINDOW = Number(process.env.AI_RATE_LIMIT_PER_MIN ?? 12);
 
 const requestBuckets = new Map();
+
+export function resetAiRateLimiter() {
+  requestBuckets.clear();
+}
 
 function cleanExpiredTimestamps(now, timestamps) {
   return timestamps.filter((ts) => now - ts < WINDOW_MS);
@@ -36,7 +43,7 @@ export function getAiRateLimitSnapshot() {
 
 export function aiRateLimiter(req, res, next) {
   const now = Date.now();
-  const clientKey = req.ip || req.headers['x-forwarded-for'] || 'local-admin';
+  const clientKey = req.uid || req.ip || req.headers['x-forwarded-for'] || 'local-admin';
   const previous = requestBuckets.get(clientKey) || [];
   const validTimestamps = cleanExpiredTimestamps(now, previous);
 
@@ -48,12 +55,12 @@ export function aiRateLimiter(req, res, next) {
     res.setHeader('X-RateLimit-Limit', String(MAX_REQUESTS_PER_WINDOW));
     res.setHeader('X-RateLimit-Remaining', '0');
 
-    return res.status(429).json({
-      status: 'error',
-      code: 'AI_RATE_LIMIT_EXCEEDED',
-      message: `Límite de consultas alcanzado (${MAX_REQUESTS_PER_WINDOW} por minuto). Esperá ${retryAfterSec}s antes de enviar otra consulta para cuidar la cuota de tokens.`,
-      retryAfterSeconds: retryAfterSec,
-    });
+    return next(
+      new LimitePeticionesError(
+        `Límite de consultas alcanzado (${MAX_REQUESTS_PER_WINDOW} por minuto). Esperá ${retryAfterSec}s antes de enviar otra consulta.`,
+        retryAfterSec
+      )
+    );
   }
 
   validTimestamps.push(now);
@@ -63,4 +70,5 @@ export function aiRateLimiter(req, res, next) {
   res.setHeader('X-RateLimit-Remaining', String(MAX_REQUESTS_PER_WINDOW - validTimestamps.length));
   return next();
 }
+
 

@@ -1,12 +1,9 @@
-/**
- * src/dominio/entidades/Order.js
- * 
- * Entidad pura del Dominio (Arquitectura Hexagonal).
- * NO importa Express, Firebase ni ninguna librería externa.
- */
+// Entidad principal del Pedido (Dominio puro)
+// Este archivo solo tiene las reglas del negocio: no conoce Express ni Firebase
 
 import { ReglaDeNegocioError, TransicionInvalidaError } from '../errores/ErroresDominio.js';
 
+// Todos los estados por los que puede pasar un pedido en la vinoteca
 export const ESTADOS_ORDEN = {
   PENDIENTE: 'PENDIENTE',
   CONFIRMADO: 'CONFIRMADO',
@@ -16,14 +13,15 @@ export const ESTADOS_ORDEN = {
   RECHAZADO: 'RECHAZADO'
 };
 
-// Estados terminales que nunca pueden volver a modificarse
+// Estados finales: cuando un pedido llega acá, queda cerrado y ya no se puede tocar más
 const ESTADOS_TERMINALES = [
   ESTADOS_ORDEN.ENTREGADO,
   ESTADOS_ORDEN.CANCELADO,
   ESTADOS_ORDEN.RECHAZADO
 ];
 
-// Transiciones válidas según la máquina de estados del negocio
+// Mapa de qué cambios de estado están permitidos desde cada etapa
+// Por ejemplo: de PENDIENTE puede pasar a CONFIRMADO, pero nunca saltar directo a ENTREGADO
 const TRANSICIONES_VALIDAS = {
   [ESTADOS_ORDEN.PENDIENTE]: [ESTADOS_ORDEN.CONFIRMADO, ESTADOS_ORDEN.CANCELADO, ESTADOS_ORDEN.RECHAZADO],
   [ESTADOS_ORDEN.CONFIRMADO]: [ESTADOS_ORDEN.PREPARADO, ESTADOS_ORDEN.CANCELADO, ESTADOS_ORDEN.RECHAZADO],
@@ -37,6 +35,7 @@ export class Order {
   constructor({
     id = null,
     orderNumber,
+    ownerId = null,
     customer,
     items,
     totalAmount,
@@ -45,25 +44,27 @@ export class Order {
     createdAt = new Date(),
     updatedAt = new Date()
   }) {
-    // REGLA 1: Invariante de ítems mínimos
+    // Regla 1: No se puede crear un pedido con el carrito vacío
     if (!items || !Array.isArray(items) || items.length === 0) {
       throw new ReglaDeNegocioError('La orden debe contener al menos un producto.');
     }
 
-    // REGLA 2: Invariante de cantidades positivas
+    // Regla 2: Cada vino del carrito tiene que pedir al menos 1 unidad (no acepta 0 ni negativos)
     for (const item of items) {
       if (!item.quantity || item.quantity < 1) {
         throw new ReglaDeNegocioError(`Cantidad inválida para el producto ${item.productName || item.productId}. Debe ser al menos 1.`);
       }
     }
 
-    // REGLA 3: Invariante de datos del comprador
+    // Regla 3: El pedido sí o sí tiene que traer el nombre y el email del cliente
     if (!customer || !customer.name || !customer.email) {
       throw new ReglaDeNegocioError('Los datos del comprador (nombre y email) son obligatorios.');
     }
 
+    // Si pasó todos los controles, guardamos los datos en la orden
     this.id = id;
     this.orderNumber = orderNumber;
+    this.ownerId = ownerId;
     this.customer = customer;
     this.items = items;
     this.totalAmount = totalAmount;
@@ -73,11 +74,11 @@ export class Order {
     this.updatedAt = updatedAt;
   }
 
-  /**
-   * Fábrica para crear una orden nueva desde el checkout
-   */
-  static crear({ orderNumber, customer, items, totalAmount }) {
+  // Crea un pedido nuevo desde cero cuando el cliente compra en la web
+  static crear({ orderNumber, ownerId = null, customer, items, totalAmount }) {
     const ahora = new Date();
+
+    // Anotamos el primer movimiento en el historial de la orden
     const historialInicial = [
       {
         status: ESTADOS_ORDEN.PENDIENTE,
@@ -87,27 +88,28 @@ export class Order {
       }
     ];
 
+    // Regla 4: Todo pedido recién creado arranca siempre en estado PENDIENTE
     return new Order({
       orderNumber,
+      ownerId,
       customer,
       items,
       totalAmount,
-      status: ESTADOS_ORDEN.PENDIENTE, // REGLA: Todo pedido nuevo nace en PENDIENTE
+      status: ESTADOS_ORDEN.PENDIENTE,
       history: historialInicial,
       createdAt: ahora,
       updatedAt: ahora
     });
   }
 
-  /**
-   * REGLA 4: Transición controlada según la Máquina de Estados Finita
-   */
+  // Cambia el estado del pedido controlando que no se salteen etapas
   cambiarEstado(nuevoEstado, autor = 'sistema', nota = '') {
-    // Si ya está en un estado terminal, no se puede tocar
+    // Si el pedido ya estaba entregado, cancelado o rechazado, frenamos el cambio con error
     if (ESTADOS_TERMINALES.includes(this.status)) {
       throw new TransicionInvalidaError(`No se puede modificar una orden en estado terminal: ${this.status}`);
     }
 
+    // Nos fijamos en el mapa si desde el estado actual está permitido ir al nuevo estado
     const destinosPermitidos = TRANSICIONES_VALIDAS[this.status] || [];
     if (!destinosPermitidos.includes(nuevoEstado)) {
       throw new TransicionInvalidaError(`Transición inválida: no se puede pasar de ${this.status} a ${nuevoEstado}.`);
@@ -117,7 +119,7 @@ export class Order {
     this.status = nuevoEstado;
     this.updatedAt = ahora;
 
-    // REGLA 5: Auditoría e historial inmutable (nunca se borran eventos anteriores)
+    // Regla 5: Agregamos el cambio al historial sin borrar los movimientos anteriores
     this.history.push({
       status: nuevoEstado,
       timestamp: ahora,
@@ -126,12 +128,11 @@ export class Order {
     });
   }
 
-  /**
-   * Convierte la entidad a un objeto plano para persistir en Firestore
-   */
+  // Transforma el pedido a un objeto JSON común listo para guardarse en la base de datos
   toPlainObject() {
     return {
       orderNumber: this.orderNumber,
+      ownerId: this.ownerId,
       customer: this.customer,
       items: this.items,
       totalAmount: this.totalAmount,
@@ -142,4 +143,3 @@ export class Order {
     };
   }
 }
-

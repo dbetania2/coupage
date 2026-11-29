@@ -1,4 +1,5 @@
-// Puerto / Contrato para desacoplar el dominio de la base de datos
+// Puerto / Contrato que define qué operaciones de guardado y lectura necesita el dominio
+// No sabe si por detrás hay Firebase Firestore, SQL o un Map en la memoria RAM
 export class OrderRepository {
   async guardar(order) {
     throw new Error('Método guardar no implementado');
@@ -11,5 +12,10 @@ export class OrderRepository {
   async obtenerPorId(id) {
     throw new Error('Método obtenerPorId no implementado');
   }
+
+  async actualizarEstado(id, nuevoEstado, eventoHistorial) {
+    throw new Error('Método actualizarEstado no implementado');
+  }
 }
+
 

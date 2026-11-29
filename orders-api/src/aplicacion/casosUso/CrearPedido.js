@@ -6,7 +6,7 @@ export class CrearPedido {
     this.orderRepository = orderRepository;
   }
 
-  async ejecutar({ customer, items }) {
+  async ejecutar({ customer, items, ownerId = null }) {
     // Genera un código comercial legible (ej: ORD-2026-7842)
     const anio = new Date().getFullYear();
     const sufijoAleatorio = Math.floor(1000 + Math.random() * 9000);
@@ -28,6 +28,7 @@ export class CrearPedido {
     // Crea la entidad del dominio aplicando todas las reglas de negocio
     const orden = Order.crear({
       orderNumber,
+      ownerId,
       customer,
       items: itemsProcesados,
       totalAmount

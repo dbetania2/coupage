@@ -16,7 +16,16 @@ const corsOptions = {
     return callback(new Error('Acceso no permitido por política de CORS'));
   },
   methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'Idempotency-Key',
+    'If-Match',
+    'If-None-Match',
+    'Last-Event-ID',
+    'x-correlation-id'
+  ],
+  exposedHeaders: ['ETag', 'Location', 'Retry-After', 'X-Idempotent-Replay'],
   credentials: true,
 };
 
