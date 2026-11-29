@@ -15,6 +15,7 @@ interface DjangoProductItem {
   category?: { name: string } | null;
   images?: { url: string }[];
   sale_modes?: {
+    id?: number;
     type: string;
     prices?: { amount: string | number }[];
   }[];
@@ -36,6 +37,7 @@ export default function FeaturedProducts() {
             const img = p.images?.[0]?.url || 'https://images.unsplash.com/photo-1586370434639-0fe43b2d32e6?q=80&w=800&auto=format&fit=crop';
             return {
               id: String(p.id),
+              saleModeId: p.sale_modes?.[0]?.id,
               name: p.name,
               subtitle: p.brand?.name || 'SELECCIÓN DE CAVA',
               price: amount ? Number(amount) : 0,
