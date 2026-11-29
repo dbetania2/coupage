@@ -1,71 +1,129 @@
 'use client';
 
 import React from 'react';
-import { useOrders, formatMoney, getStatusMeta } from '@/features/orders/useOrders';
-import { AdminPageHeader } from '@/shared/ui/admin';
-
-const STATUS_LIST = ['PENDIENTE', 'CONFIRMADO', 'PREPARADO', 'ENTREGADO', 'CANCELADO', 'RECHAZADO'];
+import { AdminAlert } from '@/shared/ui/admin';
+import { useAdminReports, PeriodFilter } from './useAdminReports';
+import ReportsKpiGrid from './ReportsKpiGrid';
+import ReportsStatusDistribution from './ReportsStatusDistribution';
+import ReportsProductRanking from './ReportsProductRanking';
+import styles from './reports.module.css';
 
 export default function AdminReportsPage() {
-  const { orders, loading } = useOrders();
-
-  const totalOrders = orders.length;
-  const totalRevenue = orders
-    .filter((o) => o.status !== 'CANCELADO' && o.status !== 'RECHAZADO')
-    .reduce((acc, o) => acc + Number(o.totalAmount || 0), 0);
+  const {
+    loading,
+    error,
+    reload,
+    periodFilter,
+    setPeriodFilter,
+    onlyActiveFilter,
+    setOnlyActiveFilter,
+    productSortMode,
+    setProductSortMode,
+    kpis,
+    statusDistribution,
+    productRanking,
+    exportReportCsv,
+    subtitleSummary,
+  } = useAdminReports();
 
   return (
-    <div>
-      <AdminPageHeader
-        eyebrow="Métricas Operativas · Pedidos y Catálogo"
-        title="Reportes y Estadísticas de Solicitudes"
-        subtitle={`Resumen en tiempo real de las órdenes almacenadas en Cloud Firestore (${totalOrders} solicitudes · ${formatMoney(totalRevenue)} monto activo).`}
-      />
+    <div className={styles.pageWrapper}>
+      {/* Cabecera de Reportes y Estadísticas */}
+      <header className={styles.headerCard}>
+        <div>
+          <div className={styles.headerTitleRow}>
+            <h1 className={styles.headerTitle}>Reportes y Estadísticas</h1>
+            <span className={styles.realtimeBadge}>
+              <span className={styles.realtimeDot} aria-hidden="true" />
+              Tiempo Real
+            </span>
+          </div>
+          <p className={styles.headerSubtitle}>{subtitleSummary}</p>
+        </div>
 
-      <div className="admin-grid-2">
-        <section className="admin-card">
-          <h2 className="admin-card-title">1. Distribución Real por Estado de Solicitud (Firestore)</h2>
-          {loading ? (
-            <p className="text-muted text-sm">Calculando métricas desde orders-api...</p>
-          ) : (
-            <div className="admin-list">
-              {STATUS_LIST.map((st) => {
-                const count = orders.filter((o) => o.status === st).length;
-                const pct = totalOrders > 0 ? Math.round((count / totalOrders) * 100) : 0;
-                const meta = getStatusMeta(st);
-                return (
-                  <div key={st} className="admin-list-row">
-                    <span className={`badge-status ${meta.className}`}>
-                      {meta.icon} {st}
-                    </span>
-                    <span className="text-strong">{count} solicitud(es) ({pct}%)</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        <div className={styles.headerControlsCol}>
+          <div className={styles.controlsTopRow}>
+            <select
+              value={periodFilter}
+              onChange={(e) => setPeriodFilter(e.target.value as PeriodFilter)}
+              className={styles.periodSelect}
+              aria-label="Seleccionar período de análisis"
+            >
+              <option value="30d">📅 Últimos 30 días</option>
+              <option value="7d">📅 Últimos 7 días</option>
+              <option value="all">📅 Histórico completo</option>
+            </select>
 
-        <section className="admin-card">
-          <h2 className="admin-card-title">2. Productos Solicitados en Pedidos Activos</h2>
-          {loading ? (
-            <p className="text-muted text-sm">Cargando ítems...</p>
-          ) : (
-            <div className="admin-list">
-              {orders.flatMap((o) => o.items || []).slice(0, 6).map((item, idx) => (
-                <div key={`${item.productId}-${idx}`} className="admin-list-row">
-                  <strong className="text-strong">{item.productName}</strong>
-                  <span className="cell-meta">
-                    {item.quantity} u. · {formatMoney(item.subtotal || item.unitPrice * item.quantity)}
-                  </span>
-                </div>
-              ))}
-              <div className="admin-placeholder-box">
-                [Aquí se integrarán gráficos avanzados de tiempos promedio de transición de estado una vez habilitado PATCH /api/orders/:id/status].
-              </div>
-            </div>
-          )}
-        </section>
+            <button
+              type="button"
+              onClick={() => setOnlyActiveFilter((prev) => !prev)}
+              className={`${styles.filterBtn} ${onlyActiveFilter ? styles.filterBtnActive : ''}`}
+              title="Alternar entre todas las solicitudes o únicamente las activas"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <line x1="4" y1="21" x2="4" y2="14" />
+                <line x1="4" y1="10" x2="4" y2="3" />
+                <line x1="12" y1="21" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12" y2="3" />
+                <line x1="20" y1="21" x2="20" y2="16" />
+                <line x1="20" y1="12" x2="20" y2="3" />
+                <line x1="1" y1="14" x2="7" y2="14" />
+                <line x1="9" y1="8" x2="15" y2="8" />
+                <line x1="17" y1="16" x2="23" y2="16" />
+              </svg>
+              {onlyActiveFilter ? 'Solo Activas' : 'Filtrar'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void reload()}
+              className={styles.iconRefreshBtn}
+              title="Actualizar métricas"
+              aria-label="Actualizar métricas"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={exportReportCsv}
+            className={styles.exportCsvBtn}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Exportar CSV
+          </button>
+        </div>
+      </header>
+
+      {error && <AdminAlert variant="danger">⚠️ {error}</AdminAlert>}
+
+      {/* 4 Tarjetas KPI Superiores */}
+      <ReportsKpiGrid kpis={kpis} loading={loading} />
+
+      {/* Módulos 1 y 2 en Grilla */}
+      <div className={styles.modulesGrid}>
+        <ReportsStatusDistribution
+          distribution={statusDistribution}
+          totalOrdersCount={kpis.totalOrdersCount}
+          inProcessOrdersCount={kpis.inProcessOrdersCount}
+          loading={loading}
+        />
+
+        <ReportsProductRanking
+          products={productRanking}
+          sortMode={productSortMode}
+          onSortModeChange={setProductSortMode}
+          loading={loading}
+        />
       </div>
     </div>
   );

@@ -1,0 +1,817 @@
+/* ==========================================================================
+   Reportes y Estadísticas Operativas — Diseño Modular (Admin)
+   ========================================================================== */
+
+.pageWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+/* Cabecera Principal en Tarjeta */
+.headerCard {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.85rem;
+  padding: 1.35rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.04);
+}
+
+.headerTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.headerTitle {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #18181b;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.realtimeBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 9999px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.realtimeDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #2563eb;
+}
+
+.headerSubtitle {
+  margin: 0.35rem 0 0 0;
+  font-size: 0.875rem;
+  color: #52525b;
+}
+
+.headerControlsCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+}
+
+.controlsTopRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.periodSelect {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #d4d4d8;
+  background-color: #ffffff;
+  color: #27272a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filterBtn {
+  height: 2.25rem;
+  padding: 0 0.8rem;
+  border-radius: 0.5rem;
+  border: 1px solid #d4d4d8;
+  background-color: #ffffff;
+  color: #27272a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.filterBtn:hover {
+  background-color: #f4f4f5;
+}
+
+.filterBtnActive {
+  background-color: #18181b;
+  color: #ffffff;
+  border-color: #18181b;
+}
+
+.iconRefreshBtn {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid #d4d4d8;
+  background-color: #ffffff;
+  color: #3f3f46;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.iconRefreshBtn:hover {
+  background-color: #f4f4f5;
+  color: #18181b;
+}
+
+.exportCsvBtn {
+  height: 2.3rem;
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid #27272a;
+  background-color: #27272a;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.exportCsvBtn:hover {
+  background-color: #18181b;
+}
+
+/* ==========================================================================
+   Fila de 3 Tarjetas KPI
+   ========================================================================== */
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.1rem;
+}
+
+.kpiCard {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.85rem;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+  box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
+}
+
+.kpiHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.kpiLabel {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #71717a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.kpiIconBox {
+  width: 30px;
+  height: 30px;
+  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconToneAmber {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.iconToneBlue {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.iconTonePurple {
+  background-color: #f3e8ff;
+  color: #6d28d9;
+}
+
+.iconToneNeutral {
+  background-color: #f4f4f5;
+  color: #3f3f46;
+}
+
+.kpiValue {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: #18181b;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.kpiFooterRow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.kpiFooterBetween {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.trendPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.trendUp {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+}
+
+.trendInfo {
+  background-color: #ede9fe;
+  color: #6d28d9;
+}
+
+.kpiSubtext {
+  font-size: 0.73rem;
+  color: #52525b;
+}
+
+.kpiMetaStrong {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #18181b;
+}
+
+.kpiProgressWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.kpiProgressBar {
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: #e4e4e7;
+  overflow: hidden;
+}
+
+.kpiProgressFill {
+  height: 100%;
+  background-color: #1d4ed8;
+  border-radius: 9999px;
+}
+
+/* ==========================================================================
+   Grilla Principal de 2 Módulos (5 columnas Izq + 7 columnas Der)
+   ========================================================================== */
+.modulesGrid {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.moduleCard {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.85rem;
+  padding: 1.35rem 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  box-shadow: 0 1px 3px rgba(24, 24, 27, 0.04);
+}
+
+.moduleHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.moduleEyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #71717a;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.2rem;
+}
+
+.moduleTitle {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #18181b;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.moduleSubtitle {
+  font-size: 0.78rem;
+  color: #71717a;
+  margin: 0.2rem 0 0 0;
+}
+
+.countPill {
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  background-color: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #3f3f46;
+}
+
+/* ==========================================================================
+   Módulo 1: Gráfico de Anillo (Donut) + Filas de Estado Semánticas
+   ========================================================================== */
+.donutSummaryRow {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 0.35rem 0;
+}
+
+.donutContainer {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  flex-shrink: 0;
+}
+
+.donutSvg {
+  width: 100%;
+  height: 100%;
+}
+
+.donutCenterLabel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.donutTotalValue {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #18181b;
+  line-height: 1.1;
+}
+
+.donutTotalCaption {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: #71717a;
+  letter-spacing: 0.05em;
+}
+
+.flowSummaryCol {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.flowSummaryHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.flowSummaryLabel {
+  font-size: 0.75rem;
+  color: #71717a;
+  font-weight: 600;
+}
+
+.flowSummaryStrong {
+  font-size: 0.82rem;
+  color: #18181b;
+  font-weight: 800;
+}
+
+.multiSegmentBar {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+  gap: 2px;
+  background-color: #f4f4f5;
+}
+
+.multiSegmentPiece {
+  height: 100%;
+  border-radius: 2px;
+}
+
+.flowSummaryDesc {
+  font-size: 0.73rem;
+  color: #52525b;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.statusRowsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.statusDistRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.65rem;
+  border: 1px solid transparent;
+}
+
+.rowTone_pendiente {
+  background-color: var(--status-pendiente-bg);
+  border-color: var(--status-pendiente-border);
+}
+
+.rowTone_confirmado {
+  background-color: var(--status-confirmado-bg);
+  border-color: var(--status-confirmado-border);
+}
+
+.rowTone_preparado {
+  background-color: var(--status-preparado-bg);
+  border-color: var(--status-preparado-border);
+}
+
+.rowTone_entregado {
+  background-color: var(--status-entregado-bg);
+  border-color: var(--status-entregado-border);
+}
+
+.rowTone_cancelado {
+  background-color: var(--status-cancelado-bg);
+  border-color: var(--status-cancelado-border);
+}
+
+.rowTone_rechazado {
+  background-color: var(--status-rechazado-bg);
+  border-color: var(--status-rechazado-border);
+}
+
+.statusDistLeft {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.statusDistIcon {
+  width: 24px;
+  height: 24px;
+  border-radius: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.iconBadge_pendiente {
+  background-color: var(--status-pendiente-border);
+  color: var(--status-pendiente-text);
+}
+
+.iconBadge_confirmado {
+  background-color: var(--status-confirmado-border);
+  color: var(--status-confirmado-text);
+}
+
+.iconBadge_preparado {
+  background-color: var(--status-preparado-border);
+  color: var(--status-preparado-text);
+}
+
+.iconBadge_entregado {
+  background-color: var(--status-entregado-border);
+  color: var(--status-entregado-text);
+}
+
+.iconBadge_cancelado {
+  background-color: var(--status-cancelado-border);
+  color: var(--status-cancelado-text);
+}
+
+.iconBadge_rechazado {
+  background-color: var(--status-rechazado-border);
+  color: var(--status-rechazado-text);
+}
+
+.statusDistName {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #18181b;
+  letter-spacing: 0.03em;
+}
+
+.statusDistRight {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.statusDistCount {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #18181b;
+}
+
+.statusDistPct {
+  min-width: 2.4rem;
+  text-align: center;
+  padding: 0.15rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.pctBadge_pendiente {
+  background-color: var(--status-pendiente-border);
+  color: var(--status-pendiente-text);
+}
+
+.pctBadge_confirmado {
+  background-color: var(--status-confirmado-border);
+  color: var(--status-confirmado-text);
+}
+
+.pctBadge_preparado {
+  background-color: var(--status-preparado-border);
+  color: var(--status-preparado-text);
+}
+
+.pctBadge_entregado {
+  background-color: var(--status-entregado-border);
+  color: var(--status-entregado-text);
+}
+
+.pctBadge_cancelado {
+  background-color: var(--status-cancelado-border);
+  color: var(--status-cancelado-text);
+}
+
+.pctBadge_rechazado {
+  background-color: var(--status-rechazado-border);
+  color: var(--status-rechazado-text);
+}
+
+/* ==========================================================================
+   Módulo 2: Ranking de Productos Solicitados
+   ========================================================================== */
+.segmentedToggle {
+  display: inline-flex;
+  background-color: #f4f4f5;
+  padding: 0.2rem;
+  border-radius: 0.5rem;
+  border: 1px solid #e4e4e7;
+}
+
+.segmentedBtn {
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.35rem;
+  border: none;
+  background: transparent;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #52525b;
+  cursor: pointer;
+}
+
+.segmentedBtnActive {
+  background-color: #ffffff;
+  color: #18181b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.productCardsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.productRankCard {
+  background-color: #fafafa;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.75rem;
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.productRankTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.productRankInfo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.productIconBox {
+  width: 36px;
+  height: 36px;
+  border-radius: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.prodTone_blue {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.prodTone_amber {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.prodTone_purple {
+  background-color: #ede9fe;
+  color: #5b21b6;
+}
+
+.prodTone_green {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+.productRankTitle {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #18181b;
+  margin: 0;
+}
+
+.productRankSub {
+  font-size: 0.74rem;
+  color: #71717a;
+  margin: 0.12rem 0 0 0;
+}
+
+.productRankMetrics {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.productRankAmount {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #18181b;
+}
+
+.productRankUnits {
+  display: block;
+  font-size: 0.72rem;
+  color: #52525b;
+  margin-top: 0.1rem;
+}
+
+.batchesBreakdownBox {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.65rem;
+  font-size: 0.73rem;
+  color: #52525b;
+}
+
+.batchItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.batchItem strong {
+  color: #18181b;
+}
+
+.productShareTrack {
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background-color: #e4e4e7;
+  overflow: hidden;
+}
+
+.productShareFill {
+  height: 100%;
+  border-radius: 9999px;
+}
+
+.barTone_blue {
+  background-color: #2563eb;
+}
+
+.barTone_amber {
+  background-color: #b45309;
+}
+
+.barTone_purple {
+  background-color: #6d28d9;
+}
+
+.barTone_green {
+  background-color: #15803d;
+}
+
+.productShareCaptionRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  color: #71717a;
+}
+
+.moduleFooter {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.35rem;
+}
+
+.catalogFooterLink {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #18181b;
+  text-decoration: none;
+}
+
+.catalogFooterLink:hover {
+  text-decoration: underline;
+}
+
+/* Responsividad */
+@media (max-width: 1180px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .modulesGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .kpiGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .headerControlsCol {
+    align-items: flex-start;
+    width: 100%;
+  }
+}
+
