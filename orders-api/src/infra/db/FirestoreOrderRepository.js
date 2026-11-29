@@ -11,6 +11,7 @@ export class FirestoreOrderRepository extends OrderRepository {
   async guardar(order) {
     const ordenPlana = {
       orderNumber: order.orderNumber,
+      ownerId: order.ownerId || null,
       customer: order.customer,
       items: order.items,
       totalAmount: order.totalAmount,
@@ -32,6 +33,8 @@ export class FirestoreOrderRepository extends OrderRepository {
     let query = this.collection;
 
     if (filtros.status) {
+      // TODO: Una vez creado el índice compuesto (status + createdAt) en la consola de Firebase,
+      // encadenar .orderBy('createdAt', 'desc') aquí para que el ordenamiento lo resuelva Firestore en la nube
       query = query.where('status', '==', filtros.status);
     }
 
@@ -70,6 +73,46 @@ export class FirestoreOrderRepository extends OrderRepository {
       createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt,
       updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() : data.updatedAt
     };
+  }
+
+  // Actualiza el estado y agrega el nuevo evento al historial de forma atómica en Firestore
+  async actualizarEstado(id, nuevoEstado, eventoHistorial) {
+    const docRef = this.collection.doc(id);
+    const firestore = this.collection.firestore;
+
+    if (firestore && typeof firestore.runTransaction === 'function') {
+      return await firestore.runTransaction(async (tx) => {
+        const snap = await tx.get(docRef);
+        if (!snap.exists) return null;
+
+        const data = snap.data();
+        const history = Array.isArray(data.history) ? [...data.history, eventoHistorial] : [eventoHistorial];
+        const updatedAt = eventoHistorial?.timestamp || new Date();
+
+        tx.update(docRef, {
+          status: nuevoEstado,
+          history,
+          updatedAt
+        });
+
+        return {
+          id: snap.id,
+          ...data,
+          status: nuevoEstado,
+          history,
+          createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : data.createdAt,
+          updatedAt
+        };
+      });
+    }
+
+    const snap = await docRef.get();
+    if (!snap.exists) return null;
+    const data = snap.data();
+    const history = Array.isArray(data.history) ? [...data.history, eventoHistorial] : [eventoHistorial];
+    const updatedAt = eventoHistorial?.timestamp || new Date();
+    await docRef.update({ status: nuevoEstado, history, updatedAt });
+    return { id: snap.id, ...data, status: nuevoEstado, history, updatedAt };
   }
 }
 

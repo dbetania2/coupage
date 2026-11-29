@@ -7,11 +7,13 @@ import corsMiddleware from './infra/http/middlewares/cors.js';
 import errorMiddleware from './infra/http/middlewares/errorMiddleware.js';
 import { orderRouter, aiRouter } from './composicion.js';
 import { db } from './config/firebase.js';
+import envConfig, { validarEntornoObligatorio } from './config/environment.js';
 
 dotenv.config({ path: path.join(import.meta.dirname, '..', '.env') });
+validarEntornoObligatorio();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = envConfig.port;
 
 app.use(corsMiddleware);
 app.use(express.json());
@@ -86,9 +88,15 @@ app.get('/health', (req, res) => {
 app.get('/ready', async (req, res) => {
   try {
     await db.collection('orders').limit(1).get();
-    res.json({ status: 'ready', firestore: 'connected' });
+    return res.json({ status: 'ready', firestore: 'connected' });
   } catch (error) {
-    res.status(503).json({ status: 'error', firestore: 'disconnected', message: error.message });
+    // Principio de Opacidad (CWE-209 - Bloque 5.13): el error real se registra solo en logs internos
+    console.error('[READINESS ERROR]', error);
+    return res.status(503).json({
+      status: 'error',
+      firestore: 'disconnected',
+      message: 'El servicio de persistencia no se encuentra disponible temporalmente.'
+    });
   }
 });
 
@@ -100,17 +108,39 @@ app.use('/api/ai', aiRouter);
 app.use(errorMiddleware);
 
 const server = app.listen(PORT, '0.0.0.0', () => {
+  const modoDb = envConfig.persistenceAdapter === 'memory' ? 'Memoria RAM (Map)' : 'Cloud Firestore (NoSQL)';
   console.log(`🚀 Orders API corriendo exitosamente en http://127.0.0.1:${PORT}`);
+  console.log(`🗄️  Persistencia activa (.env PERSISTENCE_ADAPTER): ${modoDb}`);
   console.log(`📄 Documentación Swagger disponible en http://127.0.0.1:${PORT}/api-docs`);
 });
 
-// Apagado ordenado por SIGTERM (Exigido en Sección 11.1 y Bloque 3)
-process.on('SIGTERM', () => {
-  console.log('🛑 Señal SIGTERM recibida. Cerrando servidor ordenadamente...');
+// Apagado ordenado (Graceful Shutdown) con timeout de seguridad
+function iniciarApagadoOrdenado(senal) {
+  console.log(`🛑 Señal ${senal} recibida. Cerrando conexiones activas ordenadamente...`);
+  const timeoutForzado = setTimeout(() => {
+    console.error('⚠️ Tiempo de espera agotado (10s). Forzando cierre del proceso.');
+    process.exit(1);
+  }, 10_000);
+  timeoutForzado.unref();
+
   server.close(() => {
-    console.log('✅ Servidor cerrado.');
+    clearTimeout(timeoutForzado);
+    console.log('✅ Servidor cerrado limpiamente.');
     process.exit(0);
   });
+}
+
+process.on('SIGTERM', () => iniciarApagadoOrdenado('SIGTERM'));
+process.on('SIGINT', () => iniciarApagadoOrdenado('SIGINT'));
+
+// Captura defensiva de promesas rechazadas y excepciones no controladas en el Event Loop
+process.on('unhandledRejection', (reason) => {
+  console.error('[FATAL] Promesa rechazada no capturada (unhandledRejection):', reason);
+});
+
+process.on('uncaughtException', (error) => {
+  console.error('[FATAL] Excepción no capturada (uncaughtException):', error);
+  iniciarApagadoOrdenado('uncaughtException');
 });
 
 export { app, server };
