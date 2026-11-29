@@ -120,13 +120,13 @@ export default function ProductFormModal({
 
         <div>
           <label htmlFor="product-image" className="admin-label">
-            URL de Imagen (Cloudinary / Django Media)
+            URL de Imagen del Producto
           </label>
           <input
             id="product-image"
             type="url"
             className="admin-input"
-            placeholder="https://... o http://localhost:8000/media/imagen.png"
+            placeholder="https://..."
             value={formData.imageUrl}
             onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
           />

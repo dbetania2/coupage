@@ -8,8 +8,8 @@ async function seedDatabase() {
       {
         orderNumber: 'ORD-2026-0001',
         customer: {
-          name: 'Agustín Del Grecco',
-          email: 'agustin@coupage.com',
+          name: 'Martín Echeverría',
+          email: 'martin.echeverria@correo.com',
           phone: '+54 9 11 4455-6677',
           shippingAddress: 'Av. Libertador 2450, Palermo, CABA'
         },
@@ -38,8 +38,8 @@ async function seedDatabase() {
       {
         orderNumber: 'ORD-2026-0002',
         customer: {
-          name: 'Daiana Satina',
-          email: 'daiana@coupage.com',
+          name: 'Valeria Mendoza',
+          email: 'valeria.mendoza@correo.com',
           phone: '+54 9 11 5566-7788',
           shippingAddress: 'Calle Belgrano 890, Mendoza Capital'
         },
@@ -81,8 +81,8 @@ async function seedDatabase() {
       {
         orderNumber: 'ORD-2026-0003',
         customer: {
-          name: 'Santiago Gallardi',
-          email: 'santiago@coupage.com',
+          name: 'Lucas Benítez',
+          email: 'lucas.benitez@correo.com',
           phone: '+54 9 341 667-8899',
           shippingAddress: 'Bv. Oroño 1420, Rosario, Santa Fe'
         },

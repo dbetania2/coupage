@@ -1,6 +1,37 @@
 /* Estilos del Panel de Administración - Paleta Gris Neutra para Jerarquía de Etiquetas */
 
 .admin-layout-container {
+  /* Base Única de Tokens Semánticos por Estado (PENDIENTE, CONFIRMADO, PREPARADO, ENTREGADO, CANCELADO, RECHAZADO) */
+  --status-pendiente-solid: #d97706;
+  --status-pendiente-bg: #fef3c7;
+  --status-pendiente-border: #fde68a;
+  --status-pendiente-text: #92400e;
+
+  --status-confirmado-solid: #2563eb;
+  --status-confirmado-bg: #dbeafe;
+  --status-confirmado-border: #bfdbfe;
+  --status-confirmado-text: #1e40af;
+
+  --status-preparado-solid: #7c3aed;
+  --status-preparado-bg: #f3e8ff;
+  --status-preparado-border: #e9d5ff;
+  --status-preparado-text: #6b21a8;
+
+  --status-entregado-solid: #16a34a;
+  --status-entregado-bg: #dcfce7;
+  --status-entregado-border: #bbf7d0;
+  --status-entregado-text: #15803d;
+
+  --status-cancelado-solid: #71717a;
+  --status-cancelado-bg: #f4f4f5;
+  --status-cancelado-border: #e4e4e7;
+  --status-cancelado-text: #52525b;
+
+  --status-rechazado-solid: #dc2626;
+  --status-rechazado-bg: #fee2e2;
+  --status-rechazado-border: #fecaca;
+  --status-rechazado-text: #b91c1c;
+
   display: flex;
   min-height: 100vh;
   width: 100%;
@@ -266,7 +297,7 @@
   color: #71717a;
 }
 
-/* Status Badges — Únicos elementos con color semántico para orden visual */
+/* Status Badges — Únicos elementos con color semántico tomados de la base de tokens */
 .badge-status {
   display: inline-flex;
   align-items: center;
@@ -277,38 +308,45 @@
 }
 
 .badge-pendiente {
-  background-color: #fef3c7;
-  color: #d97706;
+  background-color: var(--status-pendiente-bg);
+  color: var(--status-pendiente-text);
+  border: 1px solid var(--status-pendiente-border);
 }
 
 .badge-revision {
-  background-color: #f3e8ff;
-  color: #9333ea;
+  background-color: var(--status-preparado-bg);
+  color: var(--status-preparado-text);
+  border: 1px solid var(--status-preparado-border);
 }
 
 .badge-confirmado {
-  background-color: #dbeafe;
-  color: #2563eb;
+  background-color: var(--status-confirmado-bg);
+  color: var(--status-confirmado-text);
+  border: 1px solid var(--status-confirmado-border);
 }
 
 .badge-preparado {
-  background-color: #ccfbf1;
-  color: #0d9488;
+  background-color: var(--status-preparado-bg);
+  color: var(--status-preparado-text);
+  border: 1px solid var(--status-preparado-border);
 }
 
 .badge-completado {
-  background-color: #dcfce7;
-  color: #16a34a;
+  background-color: var(--status-entregado-bg);
+  color: var(--status-entregado-text);
+  border: 1px solid var(--status-entregado-border);
 }
 
 .badge-rechazado {
-  background-color: #fee2e2;
-  color: #dc2626;
+  background-color: var(--status-rechazado-bg);
+  color: var(--status-rechazado-text);
+  border: 1px solid var(--status-rechazado-border);
 }
 
 .badge-cancelado {
-  background-color: #f4f4f5;
-  color: #52525b;
+  background-color: var(--status-cancelado-bg);
+  color: var(--status-cancelado-text);
+  border: 1px solid var(--status-cancelado-border);
 }
 
 /* Tabs & Filters (Gris Neutro para no competir con etiquetas) */

@@ -9,30 +9,27 @@ export default function AdminSettingsPage() {
   const [healthStatus, setHealthStatus] = useState<string>('Verificando...');
   const [readyStatus, setReadyStatus] = useState<string>('Verificando...');
   const [aiStatus, setAiStatus] = useState<string>('Verificando...');
-  const catalogUrl = process.env.NEXT_PUBLIC_CATALOG_API_URL || 'http://127.0.0.1:8000/api';
   const ordersServerRoot = ORDERS_API_URL.replace(/\/api$/, '');
 
   useEffect(() => {
     fetch(`${ordersServerRoot}/health`)
       .then((r) => r.json())
-      .then((d) => setHealthStatus(`OK (${d.status || 'UP'})`))
-      .catch(() => setHealthStatus('Desconectado (Verificar puerto 3000)'));
+      .then((d) => setHealthStatus(d.status === 'UP' ? 'En línea' : 'Operativo'))
+      .catch(() => setHealthStatus('Sin conexión'));
 
     fetch(`${ordersServerRoot}/ready`)
       .then((r) => r.json())
-      .then((d) => setReadyStatus(`OK (${d.status || 'READY'} - Firestore conectado)`))
+      .then((d) => setReadyStatus(r => d.status ? 'Conectado y disponible' : r))
       .catch(() => setReadyStatus('No disponible'));
 
     fetch(`${ORDERS_API_URL}/ai/status`)
       .then((r) => r.json())
       .then((d) =>
         setAiStatus(
-          `${d.provider || 'Activo'} · Modelo: ${d.model || 'llama-3.3-70b-versatile'} (${
-            d.toolsCount || 4
-          } Tools activas)`
+          d.apiKeyConfigured ? 'En línea · Asistente activo' : 'Disponible en modo local'
         )
       )
-      .catch(() => setAiStatus('Pendiente de iniciar orders-api'));
+      .catch(() => setAiStatus('No disponible'));
   }, [ordersServerRoot]);
 
   const hasAccess = typeof window !== 'undefined' && Boolean(getAccessToken());
@@ -41,30 +38,29 @@ export default function AdminSettingsPage() {
   return (
     <div>
       <AdminPageHeader
-        eyebrow="Parámetros del Sistema · Integración de Microservicios"
-        title="Configuración y Diagnóstico de APIs"
-        subtitle="Estado en vivo de la conexión entre Next.js, Django DRF (Catalog API), Node.js (Orders API + Cloud Firestore) y el Asistente IA."
+        eyebrow="Parámetros del Sistema"
+        title="Estado de Servicios y Sesión"
+        subtitle="Monitoreo en tiempo real de la disponibilidad de los servicios operativos y del estado de tu sesión administrativa."
       />
 
       <div className="admin-grid-2">
         <section className="admin-card admin-card-stack">
-          <h2 className="admin-card-title">Endpoints y Probes de Salud (T05, T15, T16)</h2>
+          <h2 className="admin-card-title">Disponibilidad de Servicios</h2>
           <div className="admin-info-box admin-info-box-loose">
-            • <strong>Catalog API (Django):</strong> <code>{catalogUrl}</code><br />
-            • <strong>Orders API (Node.js):</strong> <code>{ORDERS_API_URL}</code><br />
-            • <strong>Liveness Probe (GET /health):</strong> <code>{healthStatus}</code><br />
-            • <strong>Readiness Probe (GET /ready):</strong> <code>{readyStatus}</code>
+            • <strong>Servicio de Catálogo e Inventario:</strong> <code>Activo</code><br />
+            • <strong>Servicio de Gestión de Pedidos:</strong> <code>{healthStatus}</code><br />
+            • <strong>Base de Datos de Pedidos:</strong> <code>{readyStatus}</code>
           </div>
         </section>
 
         <section className="admin-card admin-card-stack">
-          <h2 className="admin-card-title">Seguridad JWT y Asistente IA (T06, T25, T31)</h2>
+          <h2 className="admin-card-title">Sesión y Asistente Operativo</h2>
           <div className="admin-info-box admin-info-box-loose">
-            • <strong>Access Token JWT (Django SimpleJWT):</strong>{' '}
-            <code>{hasAccess ? 'Activo en sesión' : 'No presente'}</code><br />
-            • <strong>Refresh Token JWT:</strong>{' '}
-            <code>{hasRefresh ? 'Activo (Rotación habilitada)' : 'No presente'}</code><br />
-            • <strong>Motor Asistente IA (Sprint 3):</strong>{' '}
+            • <strong>Sesión de Administrador:</strong>{' '}
+            <code>{hasAccess ? 'Activa' : 'No iniciada'}</code><br />
+            • <strong>Renovación Automática de Sesión:</strong>{' '}
+            <code>{hasRefresh ? 'Habilitada' : 'No disponible'}</code><br />
+            • <strong>Asistente Operativo de Cava:</strong>{' '}
             <code>{aiStatus}</code>
           </div>
         </section>

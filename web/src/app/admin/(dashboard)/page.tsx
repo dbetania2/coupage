@@ -149,7 +149,7 @@ export default function AdminDashboardPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr><td colSpan={4} className="table-empty-cell">Cargando pedidos desde Firestore...</td></tr>
+                  <tr><td colSpan={4} className="table-empty-cell">Cargando pedidos...</td></tr>
                 ) : filteredOrders.length === 0 ? (
                   <tr><td colSpan={4} className="table-empty-cell">No hay pedidos con el estado o filtro seleccionado.</td></tr>
                 ) : (
@@ -185,7 +185,7 @@ export default function AdminDashboardPage() {
 
           <div className="admin-table-footer">
             <span>Mostrando {filteredOrders.length} de {orders.length} pedidos</span>
-            <span>Fuente: <code>GET /api/orders</code></span>
+            <span>Actualizado en tiempo real</span>
           </div>
         </div>
 
@@ -259,11 +259,11 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              {/* Cambiar Estado: pendiente de PATCH /api/orders/:id/status en orders-api */}
+              {/* Estados del Pedido */}
               <div>
-                <h4 className="admin-detail-heading">Cambiar estado del pedido</h4>
+                <h4 className="admin-detail-heading">Estado del pedido</h4>
                 <p className="cell-subtitle mb-sm">
-                  Se habilita cuando orders-api exponga <code>PATCH /api/orders/:id/status</code> (T18). Gestión completa en{' '}
+                  Gestión y auditoría completa en{' '}
                   <a href="/admin/orders" className="admin-link">Pedidos</a>.
                 </p>
                 <div className="admin-status-grid admin-status-grid-3">
