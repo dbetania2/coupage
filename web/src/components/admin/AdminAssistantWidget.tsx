@@ -1,30 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAiAssistant, parseMarkdownBlocks } from '@/features/ai/useAiAssistant';
+import { QUICK_ACTIONS } from '@/app/admin/(dashboard)/assistant/AssistantQuickPrompts';
 import styles from './AdminAssistantWidget.module.css';
 
-interface QuickPrompt {
-  id: string;
-  label: string;
-}
-
-const QUICK_PROMPTS: QuickPrompt[] = [
-  {
-    id: 'prompt-prep-today',
-    label: '¿Qué productos debo preparar para las solicitudes confirmadas y pendientes? Incluí una tabla.',
-  },
-  {
-    id: 'prompt-delayed',
-    label: '¿Qué solicitudes están en estado PENDIENTE esperando verificación en cava?',
-  },
-  {
-    id: 'prompt-boxes',
-    label: 'Mostrame el ranking de los productos más solicitados.',
-  },
-];
+const WIDGET_QUICK_ACTIONS = QUICK_ACTIONS.slice(0, 4);
 
 export default function AdminAssistantWidget() {
   const pathname = usePathname();
@@ -40,10 +23,14 @@ export default function AdminAssistantWidget() {
     loading,
     error,
     sendMessage,
-    selectSession,
     startNewSession,
-    deleteSession,
   } = useAiAssistant();
+
+  const activeTitle = useMemo(() => {
+    if (!activeSessionId) return 'Nueva consulta';
+    const found = sessions.find((s) => s.id === activeSessionId);
+    return found ? found.title : 'Conversación activa';
+  }, [activeSessionId, sessions]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -77,15 +64,20 @@ export default function AdminAssistantWidget() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        aria-label="Abrir Asistente Operativo de IA"
-        className={styles.fabButton}
-      >
-        <span className={styles.statusDot} aria-hidden="true" />
-        <span>✨ Asistente IA (Personal)</span>
-      </button>
+      <div className={styles.topUtilityBar}>
+        <span className={styles.topUtilityLabel}>
+          Tu Gusto Gourmet · Operaciones en vivo
+        </span>
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-label="Abrir Asistente Operativo de IA"
+          className={styles.fabButton}
+        >
+          <span className={styles.statusDot} aria-hidden="true" />
+          <span>✨ Asistente IA</span>
+        </button>
+      </div>
 
       {isOpen && (
         <div
@@ -126,61 +118,24 @@ export default function AdminAssistantWidget() {
             </header>
 
             <div className={styles.metaBar}>
-              <div className={styles.sessionGroup}>
-                <label htmlFor="widget-session-select" className={styles.sessionLabel}>
-                  Sesión:
-                </label>
-                <select
-                  id="widget-session-select"
-                  value={activeSessionId || ''}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (!val) {
-                      startNewSession();
-                    } else {
-                      void selectSession(val);
-                    }
+              <span className={styles.activeSessionName} title={activeTitle}>
+                {activeTitle}
+              </span>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    startNewSession();
+                    inputRef.current?.focus();
                   }}
-                  className={styles.sessionSelect}
+                  className={styles.sessionNewBtn}
                 >
-                  <option value="">+ Nueva sesión del turno</option>
-                  {sessions.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title} ({s.messagesCount} msg)
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <button
-                type="button"
-                onClick={startNewSession}
-                className={styles.sessionNewBtn}
-                title="Iniciar una nueva sesión limpia para este turno"
-              >
-                + Nueva
-              </button>
+                  + Nueva consulta
+                </button>
+              )}
             </div>
 
             <div className={styles.body}>
-              <div>
-                <p className={styles.sectionLabel}>
-                  Sugerencias Operativas Rápidas (Clic para consultar):
-                </p>
-                <div className={styles.promptList}>
-                  {QUICK_PROMPTS.map((qp) => (
-                    <button
-                      key={qp.id}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => void sendMessage(qp.label)}
-                      className={styles.promptChip}
-                    >
-                      💬 {qp.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               {error && (
                 <div role="alert" className="admin-alert admin-alert-danger">
                   ⚠️ {error}
@@ -188,13 +143,35 @@ export default function AdminAssistantWidget() {
               )}
 
               {messages.length === 0 ? (
-                <div className={styles.assistantCard}>
-                  <strong className={styles.assistantTitle}>
-                    🤖 Asistente Operativo Listo
-                  </strong>
-                  <p className={styles.assistantDesc}>
-                    Seleccioná una sugerencia rápida o escribí tu pregunta abajo para consultar en vivo los pedidos y el catálogo de productos.
-                  </p>
+                <div className={styles.emptyWelcomeStack}>
+                  <div className={styles.assistantCard}>
+                    <strong className={styles.assistantTitle}>
+                      🤖 Asistente Operativo Listo
+                    </strong>
+                    <p className={styles.assistantDesc}>
+                      Elegí una consulta frecuente o escribí tu pregunta abajo para consultar en vivo los pedidos y el catálogo.
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className={styles.sectionLabel}>
+                      Consultas rápidas:
+                    </p>
+                    <div className={styles.promptList}>
+                      {WIDGET_QUICK_ACTIONS.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          disabled={loading}
+                          onClick={() => void sendMessage(item.promptText)}
+                          className={styles.promptChip}
+                        >
+                          <span>{item.title}</span>
+                          <span className={styles.promptArrow}>→</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               ) : (
                 messages.map((msg, idx) => {
@@ -277,15 +254,8 @@ export default function AdminAssistantWidget() {
 
               <div className={styles.footerBottomRow}>
                 <span>
-                  Sincronizado con la consola principal
+                  El historial de sesiones se administra desde Vista Completa
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void deleteSession(activeSessionId)}
-                  className={styles.clearBtn}
-                >
-                  Eliminar sesión activa
-                </button>
               </div>
             </footer>
           </aside>

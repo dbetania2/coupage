@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { validarCrearPedido } from '../middlewares/orderValidator.js';
+import { validarCrearPedido, validarCambiarEstado } from '../middlewares/orderValidator.js';
 import { crearMiddlewareIdempotencia } from '../middlewares/idempotencyMiddleware.js';
 
 // Fábrica de rutas para inyectar el controlador
@@ -96,6 +96,7 @@ export function createOrderRouter(orderController, { idempotencyOptions = {} } =
    *         description: Error de validación en los datos enviados.
    */
   router.post('/', idempotencyMiddleware, validarCrearPedido, orderController.crear);
+  router.patch('/:id/status', validarCambiarEstado, orderController.cambiarEstado);
 
   return router;
 }

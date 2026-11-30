@@ -14,6 +14,20 @@ export const ORDER_STATUSES: OrderStatus[] = [
   'CANCELADO',
 ];
 
+export const VALID_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDIENTE: ['CONFIRMADO', 'CANCELADO', 'RECHAZADO'],
+  CONFIRMADO: ['PREPARADO', 'CANCELADO', 'RECHAZADO'],
+  PREPARADO: ['ENTREGADO', 'RECHAZADO', 'CANCELADO'],
+  ENTREGADO: [],
+  CANCELADO: [],
+  RECHAZADO: [],
+};
+
+export function canTransitionOrder(currentStatus: string, targetStatus: OrderStatus): boolean {
+  const allowed = VALID_ORDER_TRANSITIONS[currentStatus as OrderStatus] || [];
+  return allowed.includes(targetStatus);
+}
+
 export interface OrderItem {
   productId: number;
   saleModeId: number;
@@ -187,6 +201,42 @@ export function formatMoney(value: number): string {
   return `$${Number(value || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
+export function buildOrderReceiptText(order: Order): string {
+  const code = order.orderNumber || order.id;
+  const lines = [
+    `*TU GUSTO GOURMET — Comprobante y Seguimiento de Pedido*`,
+    `Código: *${code}*`,
+    `Estado actual: *${order.status}*`,
+    `Fecha de solicitud: ${formatDateTime(order.createdAt)}`,
+    ``,
+    `*Cliente:* ${order.customer?.name || '-'}`,
+    `*Contacto:* ${order.customer?.email || '-'} · ${order.customer?.phone || '-'}`,
+    `*Entrega / Notas:* ${order.customer?.shippingAddress || '-'}`,
+    ``,
+    `*Productos:*`,
+    ...(order.items || []).map(
+      (item) =>
+        `• ${item.quantity} × ${item.productName} (${formatMoney(item.unitPrice)} c/u) — ${formatMoney(
+          item.subtotal ?? item.unitPrice * item.quantity
+        )}`
+    ),
+    ``,
+    `*Total del Pedido:* ${formatMoney(order.totalAmount)}`,
+  ];
+
+  if (Array.isArray(order.history) && order.history.length > 0) {
+    lines.push(``, `*Historial de Estados:*`);
+    for (const evt of order.history) {
+      const meta = getStatusMeta(evt.status);
+      const fecha = formatDateTime(evt.timestamp);
+      const nota = evt.note ? ` — _${evt.note}_` : '';
+      lines.push(`${meta.icon} ${fecha} · *${evt.status}*${nota}`);
+    }
+  }
+
+  return lines.join('\n');
+}
+
 export interface StatusSemanticMeta {
   className: string;
   icon: string;
@@ -288,6 +338,7 @@ export function getStatusMeta(status: string): StatusSemanticMeta {
 export function useOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -309,6 +360,78 @@ export function useOrders() {
       setLoading(false);
     }
   }, []);
+
+  const updateOrderStatus = useCallback(
+    async (orderId: string, newStatus: OrderStatus, note = ''): Promise<Order> => {
+      setUpdatingId(orderId);
+      setError(null);
+      try {
+        const token = getAccessToken();
+        const res = await fetch(`${ORDERS_API_URL}/orders/${orderId}/status`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            status: newStatus,
+            note: note.trim(),
+          }),
+        });
+
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          const msg =
+            data?.detail ||
+            data?.message ||
+            data?.error ||
+            `No se pudo actualizar el estado (HTTP ${res.status}).`;
+          throw new Error(msg);
+        }
+
+        const updated: Order = data.order;
+        setOrders((prev) => prev.map((o) => (o.id === orderId ? updated : o)));
+        return updated;
+      } catch (err) {
+        // Si orders-api está desconectado y es un pedido de demostración local, aplica la transición en memoria
+        if (err instanceof TypeError && orderId.startsWith('ord-seed-')) {
+          let localUpdated: Order | null = null;
+          setOrders((prev) =>
+            prev.map((o) => {
+              if (o.id !== orderId || !canTransitionOrder(o.status, newStatus)) return o;
+              const nowIso = new Date().toISOString();
+              localUpdated = {
+                ...o,
+                status: newStatus,
+                updatedAt: nowIso,
+                history: [
+                  ...(o.history || []),
+                  {
+                    status: newStatus,
+                    timestamp: nowIso,
+                    note: note.trim() || `Cambio de estado a ${newStatus}`,
+                    author: 'administrador',
+                  },
+                ],
+              };
+              return localUpdated;
+            })
+          );
+          if (localUpdated) return localUpdated;
+        }
+
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'No se pudo conectar con el servicio de pedidos.';
+        setError(msg);
+        throw new Error(msg);
+      } finally {
+        setUpdatingId(null);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -343,6 +466,6 @@ export function useOrders() {
     };
   }, []);
 
-  return { orders, loading, error, reload };
+  return { orders, loading, updatingId, error, reload, updateOrderStatus };
 }
 

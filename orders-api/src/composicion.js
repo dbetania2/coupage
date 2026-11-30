@@ -5,6 +5,7 @@ import { FirestoreAiSessionRepository } from './infra/db/FirestoreAiSessionRepos
 import { InMemoryOrderRepository } from './infra/memoria/InMemoryOrderRepository.js';
 import { CrearPedido } from './aplicacion/casosUso/CrearPedido.js';
 import { ListarPedidos } from './aplicacion/casosUso/ListarPedidos.js';
+import { CambiarEstadoPedido } from './aplicacion/casosUso/CambiarEstadoPedido.js';
 import { OrderController } from './infra/http/controladores/orderController.js';
 import { createOrderRouter } from './infra/http/rutas/orderRoutes.js';
 import { createAiToolsExecutor } from './infra/ai/aiTools.js';
@@ -23,9 +24,15 @@ export const orderRepository = usarAdaptadorEnMemoria
 // Casos de uso de Pedidos
 const crearPedido = new CrearPedido(orderRepository);
 const listarPedidos = new ListarPedidos(orderRepository);
+const cambiarEstadoPedido = new CambiarEstadoPedido(orderRepository);
 
 // Controlador y Router de Pedidos
-const orderController = new OrderController({ crearPedido, listarPedidos, orderRepository });
+const orderController = new OrderController({
+  crearPedido,
+  listarPedidos,
+  cambiarEstadoPedido,
+  orderRepository
+});
 export const orderRouter = createOrderRouter(orderController);
 
 // Módulo Asistente Operativo de IA

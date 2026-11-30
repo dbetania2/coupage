@@ -4,9 +4,9 @@ import { ReglaDeNegocioError } from '../../dominio/errores/ErroresDominio.js';
 // Límite estricto de caracteres antes de evaluar expresiones regulares para prevenir ReDoS (Bloque 3.13)
 export const MAX_AI_MESSAGE_LENGTH = 600;
 
-// Palabras clave que indican que la consulta requiere consultar Firestore o el Catálogo
+// Palabras clave que indican que la consulta requiere consultar pedidos o el catálogo
 const OPERATIONAL_KEYWORDS_REGEX =
-  /\b(pedido|pedidos|orden|ordenes|órdenes|venta|ventas|stock|inventario|vino|vinos|catálogo|catalogo|precio|precios|cliente|clientes|estado|estados|pendiente|pendientes|pagado|pagados|preparación|preparacion|enviado|enviados|entregado|entregados|cancelado|cancelados|demora|demoras|resumen|ranking|top|solicitado|solicitados|vendido|vendidos|ingreso|ingresos|facturación|facturacion|monto|total|hoy|día|dia|alerta|alertas|bodega|bodegas|botella|botellas|caja|cajas|combo|combos|tabla|reporte|lista|listar|mostrar|muéstrame|muestrame|cuántos|cuantos|cuáles|cuáles)\b/i;
+  /\b(ord-\d+|pedido|pedidos|orden|ordenes|órdenes|solicitud|solicitudes|venta|ventas|stock|inventario|vino|vinos|malbec|cabernet|rutini|catena|zuccardi|johnnie|whisky|licor|licores|queso|quesos|catálogo|catalogo|precio|precios|cliente|clientes|estado|estados|pendiente|pendientes|confirmado|confirmados|pagado|pagados|preparado|preparados|preparación|preparacion|preparar|armar|despacho|enviado|enviados|entregado|entregados|cancelado|cancelados|rechazado|rechazados|demora|demoras|resumen|balance|ranking|top|solicitado|solicitados|vendido|vendidos|ingreso|ingresos|facturación|facturacion|monto|total|hoy|día|dia|alerta|alertas|bodega|bodegas|botella|botellas|caja|cajas|combo|combos|tabla|reporte|lista|listar|mostrar|muéstrame|muestrame|cuántos|cuantos|cuánto|cuanto|cuáles|cuales)\b/i;
 
 // Patrones lineales sin cuantificadores anidados ambiguos contra Prompt Injection y mutaciones (Bloque 3.13)
 const INJECTION_OR_MUTATION_PATTERNS = [
@@ -323,8 +323,8 @@ export class AsistenteOperativoService {
   }
 
   /**
-   * Respaldo local de solo lectura: ante interrupciones de conectividad externa,
-   * consulta los datos operativos de pedidos y catálogo para responder la solicitud.
+   * Respaldo local de solo lectura: interpreta la intención de preguntas libres
+   * y consulta en vivo los pedidos y el catálogo sin exponer detalles técnicos internos.
    */
   async ejecutarFallbackLocal(cleanMessage, skipTracePush = false) {
     const q = cleanMessage.toLowerCase();
@@ -334,38 +334,125 @@ export class AsistenteOperativoService {
       return {
         toolTraces: [],
         reply:
-          '¡Hola! Estoy bien y operativo en el panel administrativo de **Tu Gusto Gourmet**, listo para ayudarte a consultar pedidos, estados, ranking de productos o alertas de catálogo.',
+          '¡Hola! Estoy operativo en **Tu Gusto Gourmet**. Podés preguntarme por pedidos según su estado (`pendientes`, `confirmados`, `preparados`, `entregados`), pedir el detalle de un código como `ORD-2026-0001`, generar la hoja de preparación del día, ver el ranking de etiquetas o consultar precios del catálogo.',
       };
     }
 
-    if (q.includes('catálogo') || q.includes('catalogo') || q.includes('stock') || q.includes('precio')) {
-      const catOut = await this.toolsExecutor.executeTool('get_catalog_stock_alerts', {});
+    // 1. Consulta puntual por código de orden (ej: ORD-2026-0001)
+    const orderCodeMatch = cleanMessage.match(/\b(ORD-\d{4}-\d+)\b/i);
+    if (orderCodeMatch) {
+      const targetCode = orderCodeMatch[1].toUpperCase();
+      const searchOut = await this.toolsExecutor.executeTool('search_orders_by_status', {
+        limit: 20,
+      });
       if (!skipTracePush) {
         traces.push({
-          toolName: 'get_catalog_stock_alerts',
-          source: catOut.source,
-          durationMs: catOut.durationMs,
-          args: {},
-          summary: `Consulta directa a ${catOut.source} (${catOut.durationMs}ms).`,
+          toolName: 'search_orders_by_status',
+          source: searchOut.source,
+          durationMs: searchOut.durationMs,
+          args: { limit: 20 },
+          summary: `Búsqueda de orden ${targetCode} (${searchOut.durationMs}ms).`,
         });
       }
-      const prods = catOut.result.products || [];
-      const rows = prods
+
+      const found = (searchOut.result.orders || []).find(
+        (o) => String(o.orderNumber).toUpperCase() === targetCode
+      );
+
+      if (!found) {
+        return {
+          toolTraces: traces,
+          reply: `No encontré ninguna solicitud registrada con el código **${targetCode}**.`,
+        };
+      }
+
+      const itemRows = (found.items || [])
         .map(
-          (p) =>
-            `| #${p.id} | ${p.name} | ${p.brand || '-'} | $${Number(
-              p.saleModes?.[0]?.price || p.referenceUnitPrice || 0
-            ).toLocaleString('es-AR')} |`
+          (i) =>
+            `| ${i.productName} | ${i.quantity} u. | $${Number(i.unitPrice).toLocaleString(
+              'es-AR'
+            )} | $${Number(i.subtotal).toLocaleString('es-AR')} |`
+        )
+        .join('\n');
+
+      const nextActionMap = {
+        PENDIENTE: 'Verificar disponibilidad física en cava y contactar al cliente por WhatsApp para confirmar.',
+        CONFIRMADO: 'Armar las cajas/unidades correspondientes y pasar el pedido a estado PREPARADO.',
+        PREPARADO: 'Coordinar entrega o retiro en cava y marcar como ENTREGADO al finalizar.',
+        ENTREGADO: 'Pedido finalizado y entregado.',
+        CANCELADO: 'Pedido cancelado (sin acciones pendientes).',
+        RECHAZADO: 'Pedido rechazado (sin acciones pendientes).',
+      };
+
+      return {
+        toolTraces: traces,
+        reply: `### Detalle Operativo de ${found.orderNumber}\n\n- **Cliente:** ${found.customerAlias}\n- **Estado actual:** ${found.status}\n- **Total:** $${Number(
+          found.totalAmount
+        ).toLocaleString('es-AR')}\n- **Paso sugerido:** ${
+          nextActionMap[found.status] || 'Revisar en Gestión de Pedidos.'
+        }\n\n| Producto | Cantidad | Precio Unit. | Subtotal |\n| :--- | :--- | :--- | :--- |\n${itemRows}`,
+      };
+    }
+
+    // 2. Hoja de preparación / armado en cava
+    if (q.includes('preparar') || q.includes('hoja de preparación') || q.includes('hoja de preparacion') || q.includes('armar')) {
+      const ordersOut = await this.toolsExecutor.executeTool('search_orders_by_status', {
+        limit: 20,
+      });
+      if (!skipTracePush) {
+        traces.push({
+          toolName: 'search_orders_by_status',
+          source: ordersOut.source,
+          durationMs: ordersOut.durationMs,
+          args: { limit: 20 },
+          summary: `Cálculo de preparación en cava (${ordersOut.durationMs}ms).`,
+        });
+      }
+
+      const toPrepare = (ordersOut.result.orders || []).filter(
+        (o) => o.status === 'PENDIENTE' || o.status === 'CONFIRMADO'
+      );
+
+      if (toPrepare.length === 0) {
+        return {
+          toolTraces: traces,
+          reply:
+            'Actualmente no hay solicitudes en estado **PENDIENTE** ni **CONFIRMADO** que requieran separación de productos en cava.',
+        };
+      }
+
+      const byProduct = new Map();
+      for (const ord of toPrepare) {
+        for (const item of ord.items || []) {
+          const prev = byProduct.get(item.productName) || { units: 0, orders: [] };
+          prev.units += Number(item.quantity || 0);
+          prev.orders.push(ord.orderNumber);
+          byProduct.set(item.productName, prev);
+        }
+      }
+
+      const rows = Array.from(byProduct.entries())
+        .map(
+          ([name, info]) =>
+            `| ${name} | ${info.units} u. | ${Array.from(new Set(info.orders)).join(', ')} |`
         )
         .join('\n');
 
       return {
         toolTraces: traces,
-        reply: `### Reporte de Catálogo y Modalidades\n\nSe consultaron **${prods.length} productos** registrados:\n\n| ID | Producto | Bodega / Marca | Precio Ref. |\n| :--- | :--- | :--- | :--- |\n${rows}`,
+        reply: `### Hoja de Preparación en Cava\n\nProductos requeridos para cubrir las **${toPrepare.length} solicitudes** pendientes y confirmadas:\n\n| Producto | Unidades a Separar | Solicitudes |\n| :--- | :--- | :--- |\n${rows}`,
       };
     }
 
-    if (q.includes('más solicitad') || q.includes('mas solicitad') || q.includes('ranking') || q.includes('top')) {
+    // 3. Ranking / productos más solicitados
+    if (
+      q.includes('más solicitad') ||
+      q.includes('mas solicitad') ||
+      q.includes('más vendid') ||
+      q.includes('mas vendid') ||
+      q.includes('ranking') ||
+      q.includes('top')
+    ) {
       const topOut = await this.toolsExecutor.executeTool('get_top_requested_products', { limit: 5 });
       if (!skipTracePush) {
         traces.push({
@@ -373,10 +460,16 @@ export class AsistenteOperativoService {
           source: topOut.source,
           durationMs: topOut.durationMs,
           args: { limit: 5 },
-          summary: `Ranking calculado sobre Firestore en ${topOut.durationMs}ms.`,
+          summary: `Ranking de demanda calculado en ${topOut.durationMs}ms.`,
         });
       }
       const list = topOut.result.topProducts || [];
+      if (list.length === 0) {
+        return {
+          toolTraces: traces,
+          reply: 'Todavía no hay pedidos activos suficientes para armar el ranking de productos.',
+        };
+      }
       const rows = list
         .map(
           (item, i) =>
@@ -388,11 +481,120 @@ export class AsistenteOperativoService {
 
       return {
         toolTraces: traces,
-        reply: `### Ranking de Productos Más Solicitados en Firestore\n\n| # | Producto | Unidades Pedidas | Monto Acumulado |\n| :--- | :--- | :--- | :--- |\n${rows}`,
+        reply: `### Ranking de Productos Más Solicitados\n\n| # | Producto | Unidades Pedidas | Monto Acumulado |\n| :--- | :--- | :--- | :--- |\n${rows}`,
       };
     }
 
-    // Por defecto para consultas operativas: resumen operativo de pedidos en Firestore
+    // 4. Consulta por estado específico (ej: "¿cuáles están pendientes?", "pedidos entregados")
+    const statusMap = [
+      { key: 'PENDIENTE', regex: /\bpendientes?\b/i },
+      { key: 'CONFIRMADO', regex: /\bconfirmad[oa]s?\b/i },
+      { key: 'PREPARADO', regex: /\bpreparad[oa]s?\b/i },
+      { key: 'ENTREGADO', regex: /\bentregad[oa]s?\b/i },
+      { key: 'CANCELADO', regex: /\bcancelad[oa]s?\b/i },
+      { key: 'RECHAZADO', regex: /\brechazad[oa]s?\b/i },
+    ];
+    const matchedStatuses = statusMap.filter((s) => s.regex.test(q)).map((s) => s.key);
+
+    if (matchedStatuses.length === 1) {
+      const targetStatus = matchedStatuses[0];
+      const statusOut = await this.toolsExecutor.executeTool('search_orders_by_status', {
+        status: targetStatus,
+        limit: 15,
+      });
+      if (!skipTracePush) {
+        traces.push({
+          toolName: 'search_orders_by_status',
+          source: statusOut.source,
+          durationMs: statusOut.durationMs,
+          args: { status: targetStatus, limit: 15 },
+          summary: `Consulta de pedidos en estado ${targetStatus} (${statusOut.durationMs}ms).`,
+        });
+      }
+
+      const list = statusOut.result.orders || [];
+      if (list.length === 0) {
+        return {
+          toolTraces: traces,
+          reply: `Actualmente no hay solicitudes registradas en estado **${targetStatus}**.`,
+        };
+      }
+
+      const rows = list
+        .map((o) => {
+          const itemsSummary = (o.items || [])
+            .map((i) => `${i.quantity}x ${i.productName}`)
+            .join(', ');
+          return `| ${o.orderNumber} | ${o.customerAlias} | ${itemsSummary || '-'} | $${Number(
+            o.totalAmount
+          ).toLocaleString('es-AR')} |`;
+        })
+        .join('\n');
+
+      return {
+        toolTraces: traces,
+        reply: `### Solicitudes en estado ${targetStatus} (${list.length})\n\n| Pedido | Cliente | Productos | Total |\n| :--- | :--- | :--- | :--- |\n${rows}`,
+      };
+    }
+
+    // 5. Consulta de catálogo, stock, precios o búsqueda de una etiqueta/bodega puntual
+    if (
+      q.includes('catálogo') ||
+      q.includes('catalogo') ||
+      q.includes('stock') ||
+      q.includes('precio') ||
+      q.includes('cuánto sale') ||
+      q.includes('cuanto sale') ||
+      /\b(malbec|cabernet|rutini|catena|zuccardi|johnnie|whisky|licor|queso)\b/i.test(q)
+    ) {
+      const catOut = await this.toolsExecutor.executeTool('get_catalog_stock_alerts', {});
+      if (!skipTracePush) {
+        traces.push({
+          toolName: 'get_catalog_stock_alerts',
+          source: catOut.source,
+          durationMs: catOut.durationMs,
+          args: {},
+          summary: `Consulta de catálogo (${catOut.durationMs}ms).`,
+        });
+      }
+      const allProds = catOut.result.products || [];
+      const brandOrWineMatch = q.match(
+        /\b(malbec|cabernet|rutini|catena|zuccardi|johnnie|whisky|licor|queso)\b/i
+      );
+      const term = brandOrWineMatch ? brandOrWineMatch[1].toLowerCase() : '';
+      const prods = term
+        ? allProds.filter(
+            (p) =>
+              String(p.name || '').toLowerCase().includes(term) ||
+              String(p.brand || '').toLowerCase().includes(term)
+          )
+        : allProds;
+
+      if (prods.length === 0) {
+        return {
+          toolTraces: traces,
+          reply: term
+            ? `No encontré etiquetas en el catálogo que coincidan con **"${term}"**.`
+            : 'No hay productos disponibles para mostrar en este momento.',
+        };
+      }
+
+      const rows = prods
+        .map(
+          (p) =>
+            `| #${p.id} | ${p.name} | ${p.brand || '-'} | $${Number(
+              p.saleModes?.[0]?.price || p.referenceUnitPrice || 0
+            ).toLocaleString('es-AR')} |`
+        )
+        .join('\n');
+
+      return {
+        toolTraces: traces,
+        reply: `### Catálogo y Precios Vigentes\n\nSe encontraron **${prods.length} etiqueta(s)**:\n\n| ID | Producto | Bodega / Marca | Precio Vigente |\n| :--- | :--- | :--- | :--- |\n${rows}`,
+      };
+    }
+
+    // 6. Resumen general de pedidos y balance por estado
     const sumOut = await this.toolsExecutor.executeTool('get_orders_summary', {});
     if (!skipTracePush) {
       traces.push({
@@ -400,11 +602,16 @@ export class AsistenteOperativoService {
         source: sumOut.source,
         durationMs: sumOut.durationMs,
         args: {},
-        summary: `Resumen de órdenes obtenido de Firestore en ${sumOut.durationMs}ms.`,
+        summary: `Resumen general de solicitudes (${sumOut.durationMs}ms).`,
       });
     }
 
-    const { totalOrders, totalActiveAmount, sampleOrders } = sumOut.result;
+    const { totalOrders, totalActiveAmount, countsByStatus, sampleOrders } = sumOut.result;
+    const statusBreakdown = Object.entries(countsByStatus || {})
+      .filter(([, count]) => count > 0)
+      .map(([st, count]) => `**${st}**: ${count}`)
+      .join(' · ');
+
     const rows = (sampleOrders || [])
       .map(
         (o) =>
@@ -416,9 +623,9 @@ export class AsistenteOperativoService {
 
     return {
       toolTraces: traces,
-      reply: `### Resumen Operativo de Pedidos (Cloud Firestore)\n\nActualmente hay **${totalOrders} solicitudes** registradas por un monto activo de **$${Number(
+      reply: `### Resumen General de Solicitudes\n\nHay **${totalOrders} solicitudes** registradas por un monto activo de **$${Number(
         totalActiveAmount
-      ).toLocaleString('es-AR')}**.\n\n| Pedido | Cliente (Anonimizado) | Estado | Total |\n| :--- | :--- | :--- | :--- |\n${rows}`,
+      ).toLocaleString('es-AR')}** (${statusBreakdown || 'sin movimientos'}).\n\n| Pedido | Cliente | Estado | Total |\n| :--- | :--- | :--- | :--- |\n${rows}`,
     };
   }
 }

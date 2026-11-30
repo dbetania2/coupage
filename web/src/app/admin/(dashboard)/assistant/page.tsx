@@ -47,7 +47,6 @@ export default function AdminAssistantPage() {
   const [sessionSearch, setSessionSearch] = useState<string>('');
   const [selectedOrderFilter, setSelectedOrderFilter] = useState<OrderStatus>('PENDIENTE');
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const [confirmDeleteActive, setConfirmDeleteActive] = useState<boolean>(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -133,53 +132,6 @@ export default function AdminAssistantPage() {
             Consultá solicitudes en tiempo real, generá hojas de preparación de pedidos en tabla,
             descargá reportes en CSV y verificá disponibilidad del catálogo.
           </p>
-        </div>
-
-        <div className={styles.headerActions}>
-          <button
-            type="button"
-            className={styles.btnSecondary}
-            onClick={() => {
-              startNewSession();
-              inputRef.current?.focus();
-            }}
-          >
-            + Nueva Conversación
-          </button>
-
-          {activeSessionId && !confirmDeleteActive && (
-            <button
-              type="button"
-              className={styles.btnDanger}
-              onClick={() => setConfirmDeleteActive(true)}
-            >
-              🗑 Borrar Conversación
-            </button>
-          )}
-
-          {confirmDeleteActive && (
-            <div className={styles.inlineRow}>
-              <button
-                type="button"
-                className={styles.btnDanger}
-                onClick={() => {
-                  if (activeSessionId) {
-                    void deleteSession(activeSessionId);
-                  }
-                  setConfirmDeleteActive(false);
-                }}
-              >
-                Confirmar borrado
-              </button>
-              <button
-                type="button"
-                className={styles.btnSecondary}
-                onClick={() => setConfirmDeleteActive(false)}
-              >
-                Cancelar
-              </button>
-            </div>
-          )}
         </div>
       </header>
 
