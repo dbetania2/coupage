@@ -184,23 +184,11 @@ function useAiAssistantStore() {
       fetch(`${ORDERS_API_URL}/ai/status`, { headers }).then((r) => (r.ok ? r.json() : null)),
       fetch(`${ORDERS_API_URL}/ai/sessions`, { headers }).then((r) => (r.ok ? r.json() : [])),
     ])
-      .then(async ([stData, sessList]) => {
+      .then(([stData, sessList]) => {
         if (cancelled) return;
         if (stData) setEngineStatus(stData);
         if (Array.isArray(sessList)) {
           setSessions(sessList);
-          if (sessList.length > 0) {
-            const firstId = sessList[0].id;
-            setActiveSessionId(firstId);
-            const detailRes = await fetch(`${ORDERS_API_URL}/ai/sessions/${firstId}`, { headers });
-            if (!cancelled && detailRes.ok) {
-              const detail = await detailRes.json();
-              const msgs: AiChatMessage[] = Array.isArray(detail.messages) ? detail.messages : [];
-              setMessages(msgs);
-              const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant');
-              setLastToolTraces(lastAssistant?.toolTraces || []);
-            }
-          }
         }
       })
       .catch(() => {

@@ -43,14 +43,14 @@ export default function AdminLayout({
       <div className="admin-layout-container">
         {/* Sidebar fijo a la izquierda */}
         <AdminSidebar />
-        
-        {/* Contenido dinámico de las páginas administrativas */}
-        <main className="admin-main">
-          {children}
-        </main>
 
-        {/* Widget Flotante del Asistente Operativo de IA (HU5 - T32/T34) */}
-        <AdminAssistantWidget />
+        {/* Área derecha: barra superior dedicada para el Asistente + contenido sin superposiciones */}
+        <div className="admin-workspace">
+          <AdminAssistantWidget />
+          <main className="admin-main">
+            {children}
+          </main>
+        </div>
       </div>
     </AiAssistantProvider>
   );
