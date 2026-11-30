@@ -1,4 +1,5 @@
 import Joi from 'joi';
+import { ESTADOS_ORDEN } from '../../../dominio/entidades/Order.js';
 
 // Esquema de validación para los datos del comprador
 const customerSchema = Joi.object({
@@ -62,6 +63,35 @@ export function validarCrearPedido(req, res, next) {
   }
 
   // Reemplazamos req.body con los datos limpios y tipados por Joi
+  req.body = value;
+  next();
+}
+
+// Esquema para cambio de estado (PATCH /api/orders/:id/status)
+const updateStatusSchema = Joi.object({
+  status: Joi.string()
+    .trim()
+    .uppercase()
+    .valid(...Object.values(ESTADOS_ORDEN))
+    .required()
+    .messages({
+      'any.only': `El estado debe ser uno de: ${Object.values(ESTADOS_ORDEN).join(', ')}.`,
+      'any.required': 'El nuevo estado del pedido es obligatorio.'
+    }),
+  note: Joi.string().trim().max(300).allow('').optional().messages({
+    'string.max': 'La nota operativa no puede superar los 300 caracteres.'
+  })
+});
+
+// Middleware que valida el cuerpo antes de transicionar el estado
+export function validarCambiarEstado(req, res, next) {
+  const { error, value } = updateStatusSchema.validate(req.body, { abortEarly: false });
+
+  if (error) {
+    error.isJoi = true;
+    return next(error);
+  }
+
   req.body = value;
   next();
 }

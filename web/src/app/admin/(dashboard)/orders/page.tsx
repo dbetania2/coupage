@@ -4,21 +4,60 @@ import React, { useState, useMemo, useCallback } from 'react';
 import {
   useOrders,
   ORDER_STATUSES,
+  OrderStatus,
+  Order,
+  canTransitionOrder,
+  buildOrderReceiptText,
   formatDateTime,
   formatMoney,
   getStatusMeta,
 } from '@/features/orders/useOrders';
+import { buildWhatsappUrl } from '@/shared/lib/whatsapp';
 import { AdminPageHeader, AdminModal, AdminAlert } from '@/shared/ui/admin';
 
 export default function AdminOrdersPage() {
-  const { orders, loading, error, reload } = useOrders();
+  const { orders, loading, updatingId, error, reload, updateOrderStatus } = useOrders();
   const [selectedFilter, setSelectedFilter] = useState<string>('TODOS');
   const [searchTerm, setSearchTerm] = useState<string>('');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [auditNote, setAuditNote] = useState<string>('');
   const [isAuditModalOpen, setIsAuditModalOpen] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [copiedReceipt, setCopiedReceipt] = useState<boolean>(false);
 
   const selectedOrder = orders.find((o) => o.id === selectedOrderId) || orders[0] || null;
+
+  const handleCopyReceipt = useCallback(async (order: Order) => {
+    try {
+      await navigator.clipboard.writeText(buildOrderReceiptText(order));
+      setCopiedReceipt(true);
+      setToastMessage('📋 Comprobante copiado al portapapeles.');
+      setTimeout(() => {
+        setCopiedReceipt(false);
+        setToastMessage(null);
+      }, 2500);
+    } catch {
+      setToastMessage('⚠️ No se pudo copiar al portapapeles en este navegador.');
+      setTimeout(() => setToastMessage(null), 2500);
+    }
+  }, []);
+
+  const handleStatusChange = useCallback(
+    async (targetStatus: OrderStatus) => {
+      if (!selectedOrder || updatingId) return;
+      try {
+        const updated = await updateOrderStatus(selectedOrder.id, targetStatus, auditNote);
+        setAuditNote('');
+        setToastMessage(
+          `✅ Pedido ${updated.orderNumber || updated.id} actualizado a ${updated.status}.`
+        );
+        setTimeout(() => setToastMessage(null), 3200);
+      } catch {
+        // El error ya queda expuesto en el banner superior
+      }
+    },
+    [selectedOrder, updatingId, updateOrderStatus, auditNote]
+  );
 
   const filteredRows = useMemo(() => orders.filter((row) => {
     const q = searchTerm.toLowerCase();
@@ -35,24 +74,20 @@ export default function AdminOrdersPage() {
 
   return (
     <div>
+      {toastMessage && (
+        <div className="admin-toast" role="status">
+          {toastMessage}
+        </div>
+      )}
+
       <AdminPageHeader
         eyebrow="Operaciones y Despacho"
         title="Gestión de Solicitudes de Pedido"
         subtitle="Consultá el detalle de cada pedido, verificá disponibilidad en cava y revisá su historial de auditoría."
         actions={
-          <>
-            <button type="button" onClick={reload} className="btn-admin btn-admin-secondary">
-              ↻ Actualizar
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsAuditModalOpen(true)}
-              disabled={!selectedOrder}
-              className="btn-admin btn-admin-primary"
-            >
-              🔍 Ver Auditoría del Pedido
-            </button>
-          </>
+          <button type="button" onClick={reload} className="btn-admin btn-admin-secondary">
+            ↻ Actualizar
+          </button>
         }
       />
 
@@ -127,10 +162,29 @@ export default function AdminOrdersPage() {
                       <td className="text-center">
                         <button
                           type="button"
-                          onClick={(e) => { e.stopPropagation(); setSelectedOrderId(order.id); setIsAuditModalOpen(true); }}
-                          className="btn-admin btn-admin-secondary btn-admin-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedOrderId(order.id);
+                            setIsAuditModalOpen(true);
+                          }}
+                          className="btn-admin btn-admin-icon btn-admin-sm"
+                          title="Ver detalles del pedido"
+                          aria-label={`Ver detalles del pedido ${order.orderNumber || order.id}`}
                         >
-                          Ver Trazabilidad
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                            <circle cx="12" cy="12" r="3" />
+                          </svg>
                         </button>
                       </td>
                     </tr>
@@ -186,21 +240,83 @@ export default function AdminOrdersPage() {
                 />
 
                 <div className="admin-status-grid mb-md">
-                  <button type="button" disabled className="badge-status badge-action badge-confirmado">✓ CONFIRMADO</button>
-                  <button type="button" disabled className="badge-status badge-action badge-preparado">📦 PREPARADO</button>
-                  <button type="button" disabled className="badge-status badge-action badge-completado span-2">🏁 ENTREGADO</button>
+                  <button
+                    type="button"
+                    disabled={Boolean(updatingId) || !canTransitionOrder(selectedOrder.status, 'CONFIRMADO')}
+                    onClick={() => void handleStatusChange('CONFIRMADO')}
+                    className="badge-status badge-action badge-confirmado"
+                  >
+                    ✓ CONFIRMADO
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(updatingId) || !canTransitionOrder(selectedOrder.status, 'PREPARADO')}
+                    onClick={() => void handleStatusChange('PREPARADO')}
+                    className="badge-status badge-action badge-preparado"
+                  >
+                    📦 PREPARADO
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(updatingId) || !canTransitionOrder(selectedOrder.status, 'ENTREGADO')}
+                    onClick={() => void handleStatusChange('ENTREGADO')}
+                    className="badge-status badge-action badge-completado span-2"
+                  >
+                    🏁 ENTREGADO
+                  </button>
                 </div>
 
                 <p className="admin-detail-heading admin-detail-heading-danger">Acciones de descarte</p>
                 <div className="admin-status-grid">
-                  <button type="button" disabled className="badge-status badge-action badge-rechazado">✕ RECHAZAR</button>
-                  <button type="button" disabled className="badge-status badge-action badge-cancelado">⊘ CANCELAR</button>
+                  <button
+                    type="button"
+                    disabled={Boolean(updatingId) || !canTransitionOrder(selectedOrder.status, 'RECHAZADO')}
+                    onClick={() => void handleStatusChange('RECHAZADO')}
+                    className="badge-status badge-action badge-rechazado"
+                  >
+                    ✕ RECHAZAR
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(updatingId) || !canTransitionOrder(selectedOrder.status, 'CANCELADO')}
+                    onClick={() => void handleStatusChange('CANCELADO')}
+                    className="badge-status badge-action badge-cancelado"
+                  >
+                    ⊘ CANCELAR
+                  </button>
                 </div>
               </div>
 
               <button type="button" onClick={() => setIsAuditModalOpen(true)} className="btn-admin btn-admin-secondary btn-admin-block">
                 Ver Línea de Tiempo Completa →
               </button>
+
+              <div className="admin-receipt-actions">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyReceipt(selectedOrder)}
+                  className="btn-admin btn-admin-secondary btn-admin-sm"
+                >
+                  {copiedReceipt ? '✓ Copiado' : '📋 Copiar comprobante'}
+                </button>
+                {selectedOrder.customer?.phone ? (
+                  <a
+                    href={buildWhatsappUrl(
+                      selectedOrder.customer.phone,
+                      buildOrderReceiptText(selectedOrder)
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-admin btn-admin-whatsapp btn-admin-sm"
+                  >
+                    📲 Enviar WhatsApp
+                  </a>
+                ) : (
+                  <button type="button" disabled className="btn-admin btn-admin-secondary btn-admin-sm">
+                    Sin teléfono
+                  </button>
+                )}
+              </div>
             </>
           )}
         </aside>
@@ -215,9 +331,31 @@ export default function AdminOrdersPage() {
           eyebrow="Historial del Pedido"
           title={`Auditoría — ${selectedOrder.orderNumber || selectedOrder.id}`}
           footer={
-            <button type="button" onClick={closeAuditModal} className="btn-admin btn-admin-primary">
-              Cerrar
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => void handleCopyReceipt(selectedOrder)}
+                className="btn-admin btn-admin-secondary"
+              >
+                {copiedReceipt ? '✓ Comprobante copiado' : '📋 Copiar comprobante'}
+              </button>
+              {selectedOrder.customer?.phone && (
+                <a
+                  href={buildWhatsappUrl(
+                    selectedOrder.customer.phone,
+                    buildOrderReceiptText(selectedOrder)
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-admin btn-admin-whatsapp"
+                >
+                  📲 Compartir por WhatsApp
+                </a>
+              )}
+              <button type="button" onClick={closeAuditModal} className="btn-admin btn-admin-primary">
+                Cerrar
+              </button>
+            </>
           }
         >
           <section className="admin-info-box">

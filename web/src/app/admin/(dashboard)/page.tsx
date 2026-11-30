@@ -1,23 +1,38 @@
 'use client';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import {
   useOrders,
   ORDER_STATUSES,
+  Order,
+  canTransitionOrder,
+  buildOrderReceiptText,
   formatDateTime,
   formatMoney,
   getStatusMeta,
   toDate,
 } from '@/features/orders/useOrders';
+import { buildWhatsappUrl } from '@/shared/lib/whatsapp';
 import { AdminPageHeader, AdminAlert } from '@/shared/ui/admin';
 
 // Escritorio original (diseño Figma) conectado a orders-api (GET /api/orders → Firestore)
 export default function AdminDashboardPage() {
-  const { orders, loading, error, reload } = useOrders();
+  const { orders, loading, updatingId, error, reload, updateOrderStatus } = useOrders();
   const [selectedStatus, setSelectedStatus] = useState<string>('TODOS');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState<string>('');
+  const [copiedReceipt, setCopiedReceipt] = useState<boolean>(false);
 
   const selectedOrder = orders.find(o => o.id === selectedOrderId) || orders[0] || null;
+
+  const handleCopyReceipt = useCallback(async (order: Order) => {
+    try {
+      await navigator.clipboard.writeText(buildOrderReceiptText(order));
+      setCopiedReceipt(true);
+      setTimeout(() => setCopiedReceipt(false), 2200);
+    } catch {
+      // Ignorar si el navegador bloquea el portapapeles
+    }
+  }, []);
 
   const filteredOrders = useMemo(() => orders.filter((order) => {
     const q = searchTerm.toLowerCase();
@@ -269,12 +284,46 @@ export default function AdminDashboardPage() {
                 <div className="admin-status-grid admin-status-grid-3">
                   {ORDER_STATUSES.map(st => {
                     const meta = getStatusMeta(st);
+                    const allowed = canTransitionOrder(selectedOrder.status, st);
                     return (
-                      <button key={st} type="button" disabled className={`badge-status badge-action badge-action-sm ${meta.className}`}>
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={Boolean(updatingId) || !allowed}
+                        onClick={() => void updateOrderStatus(selectedOrder.id, st)}
+                        className={`badge-status badge-action badge-action-sm ${meta.className}`}
+                      >
                         {meta.icon} {st}
                       </button>
                     );
                   })}
+                </div>
+
+                <div className="admin-receipt-actions">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyReceipt(selectedOrder)}
+                    className="btn-admin btn-admin-secondary btn-admin-sm"
+                  >
+                    {copiedReceipt ? '✓ Copiado' : '📋 Copiar comprobante'}
+                  </button>
+                  {selectedOrder.customer?.phone ? (
+                    <a
+                      href={buildWhatsappUrl(
+                        selectedOrder.customer.phone,
+                        buildOrderReceiptText(selectedOrder)
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-admin btn-admin-whatsapp btn-admin-sm"
+                    >
+                      📲 Enviar WhatsApp
+                    </a>
+                  ) : (
+                    <button type="button" disabled className="btn-admin btn-admin-secondary btn-admin-sm">
+                      Sin teléfono
+                    </button>
+                  )}
                 </div>
               </div>
             </>
