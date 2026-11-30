@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAiAssistant, parseMarkdownBlocks } from '@/features/ai/useAiAssistant';
+import AssistantFormattedContent from '@/features/ai/AssistantFormattedContent';
 import { QUICK_ACTIONS } from '@/app/admin/(dashboard)/assistant/AssistantQuickPrompts';
 import styles from './AdminAssistantWidget.module.css';
 
@@ -27,9 +28,9 @@ export default function AdminAssistantWidget() {
   } = useAiAssistant();
 
   const activeTitle = useMemo(() => {
-    if (!activeSessionId) return 'Nueva consulta';
+    if (!activeSessionId) return 'Consulta en curso';
     const found = sessions.find((s) => s.id === activeSessionId);
-    return found ? found.title : 'Conversación activa';
+    return found ? found.title : 'Consulta en curso';
   }, [activeSessionId, sessions]);
 
   useEffect(() => {
@@ -91,10 +92,10 @@ export default function AdminAssistantWidget() {
             <header className={styles.header}>
               <div>
                 <span className={styles.eyebrow}>
-                  Asistente Operativo
+                  Tu Gusto Gourmet
                 </span>
                 <h2 id="ai-drawer-title" className={styles.title}>
-                  Asistente Operativo de Cava
+                  Asistente
                 </h2>
               </div>
 
@@ -104,12 +105,13 @@ export default function AdminAssistantWidget() {
                   onClick={() => setIsOpen(false)}
                   className={styles.headerBtn}
                 >
-                  Vista Completa ↗
+                  <span>Vista Completa</span>
+                  <span aria-hidden="true">↗</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  aria-label="Cerrar asistente IA"
+                  aria-label="Cerrar asistente"
                   className={styles.headerBtn}
                 >
                   ✕
@@ -117,11 +119,11 @@ export default function AdminAssistantWidget() {
               </div>
             </header>
 
-            <div className={styles.metaBar}>
-              <span className={styles.activeSessionName} title={activeTitle}>
-                {activeTitle}
-              </span>
-              {messages.length > 0 && (
+            {messages.length > 0 && (
+              <div className={styles.metaBar}>
+                <span className={styles.activeSessionName} title={activeTitle}>
+                  {activeTitle}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -132,8 +134,8 @@ export default function AdminAssistantWidget() {
                 >
                   + Nueva consulta
                 </button>
-              )}
-            </div>
+              </div>
+            )}
 
             <div className={styles.body}>
               {error && (
@@ -191,36 +193,7 @@ export default function AdminAssistantWidget() {
                         <strong className={styles.assistantTitle}>
                           🤖 Respuesta del Asistente:
                         </strong>
-                        {blocks.map((b, bIdx) =>
-                          b.type === 'table' ? (
-                            <div key={`wb-${bIdx}`} className="admin-table-card">
-                              <div className="admin-table-scroll">
-                                <table className="admin-table">
-                                  <thead>
-                                    <tr>
-                                      {b.headers.map((h, hIdx) => (
-                                        <th key={hIdx}>{h}</th>
-                                      ))}
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {b.rows.map((r, rIdx) => (
-                                      <tr key={rIdx}>
-                                        {r.map((c, cIdx) => (
-                                          <td key={cIdx}>{c}</td>
-                                        ))}
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            </div>
-                          ) : (
-                            <div key={`wb-${bIdx}`} className={styles.msgText}>
-                              {b.text}
-                            </div>
-                          )
-                        )}
+                        <AssistantFormattedContent blocks={blocks} />
                       </div>
                     </React.Fragment>
                   );

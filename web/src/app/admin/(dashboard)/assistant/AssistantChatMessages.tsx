@@ -5,6 +5,7 @@ import {
   MarkdownTableBlock,
   parseMarkdownBlocks,
 } from '@/features/ai/useAiAssistant';
+import AssistantFormattedContent from '@/features/ai/AssistantFormattedContent';
 import React from 'react';
 import { PromptCategory, QuickActionPrompt } from './AssistantQuickPrompts';
 import styles from './assistant.module.css';
@@ -162,40 +163,7 @@ export default function AssistantChatMessages({
                 </div>
               </div>
 
-              {blocks.map((block, bIdx) => {
-                if (block.type === 'table') {
-                  return (
-                    <div key={`blk-${bIdx}`} className="admin-table-card">
-                      <div className="admin-table-scroll">
-                        <table className="admin-table">
-                          <thead>
-                            <tr>
-                              {block.headers.map((h, hIdx) => (
-                                <th key={`th-${hIdx}`}>{h}</th>
-                              ))}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {block.rows.map((row, rIdx) => (
-                              <tr key={`tr-${rIdx}`}>
-                                {row.map((cell, cIdx) => (
-                                  <td key={`td-${cIdx}`}>{cell}</td>
-                                ))}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div key={`blk-${bIdx}`} className={styles.textBlock}>
-                    {block.text}
-                  </div>
-                );
-              })}
+              <AssistantFormattedContent blocks={blocks} />
             </article>
           );
         })

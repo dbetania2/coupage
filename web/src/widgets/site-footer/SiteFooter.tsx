@@ -1,10 +1,20 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import Container from '@/shared/ui/Container';
 import NewsletterForm from '@/features/newsletter/ui/NewsletterForm';
+import { usePublicStoreSettings } from '@/shared/lib/storeSettings';
+import { buildWhatsappUrl } from '@/shared/lib/whatsapp';
 import styles from './SiteFooter.module.css';
 
 export default function SiteFooter() {
+  const storeSettings = usePublicStoreSettings();
+  const storeWhatsappUrl = buildWhatsappUrl(
+    storeSettings.whatsappPhone,
+    `Hola ${storeSettings.businessName}, quería hacer una consulta sobre el catálogo.`
+  );
+
   return (
     <footer className={styles.footer}>
       <Container size="default">
@@ -40,9 +50,17 @@ export default function SiteFooter() {
             </div>
 
             <div className={styles.linkColumn}>
-              <h4 className={styles.columnTitle}>LA MAISON</h4>
+              <h4 className={styles.columnTitle}>CONTACTO &amp; RETIRO</h4>
               <ul className={styles.linkList}>
-                <li><Link href="/#historia">Nuestra Historia</Link></li>
+                <li><span>{storeSettings.pickupAddress}</span></li>
+                <li><span>{storeSettings.openingHours}</span></li>
+                {storeWhatsappUrl && (
+                  <li>
+                    <a href={storeWhatsappUrl} target="_blank" rel="noopener noreferrer">
+                      WhatsApp: {storeSettings.whatsappPhone}
+                    </a>
+                  </li>
+                )}
                 <li><Link href="/catalogo">Catálogo Completo</Link></li>
                 <li><Link href="/admin/login">Acceso Personal / Admin</Link></li>
               </ul>
@@ -71,7 +89,7 @@ export default function SiteFooter() {
         {/* Barra legal final */}
         <div className={styles.bottomBar}>
           <p className={styles.copyright}>
-            © {new Date().getFullYear()} Tu Gusto Gourmet. Todos los derechos reservados.
+            © {new Date().getFullYear()} {storeSettings.businessName}. Todos los derechos reservados.
           </p>
           <div className={styles.legalLinks}>
             <Link href="/aviso-legal">Aviso Legal</Link>

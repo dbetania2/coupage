@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { logoutFromServer } from '@/lib/auth';
+import { usePublicStoreSettings } from '@/shared/lib/storeSettings';
 
 interface NavItem {
   id: string;
@@ -15,6 +16,7 @@ export default function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  const storeSettings = usePublicStoreSettings();
 
   // Ley de Hick: Máximo 7 ítems principales en la barra de navegación
   const navItems: NavItem[] = [
@@ -124,7 +126,7 @@ export default function AdminSidebar() {
               />
             </div>
             <div className="admin-brand-text">
-              <span className="brand-title">Tu Gusto Gourmet</span>
+              <span className="brand-title">{storeSettings.businessName}</span>
               <span className="brand-subtitle">PANEL DE GESTIÓN</span>
             </div>
           </div>

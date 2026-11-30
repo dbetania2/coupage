@@ -13,9 +13,14 @@ import {
   getStatusMeta,
 } from '@/features/orders/useOrders';
 import { buildWhatsappUrl } from '@/shared/lib/whatsapp';
+import {
+  formatStoreWhatsappTemplate,
+  usePublicStoreSettings,
+} from '@/shared/lib/storeSettings';
 import { AdminPageHeader, AdminModal, AdminAlert } from '@/shared/ui/admin';
 
 export default function AdminOrdersPage() {
+  const storeSettings = usePublicStoreSettings();
   const { orders, loading, updatingId, error, reload, updateOrderStatus } = useOrders();
   const [selectedFilter, setSelectedFilter] = useState<string>('TODOS');
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -27,20 +32,37 @@ export default function AdminOrdersPage() {
 
   const selectedOrder = orders.find((o) => o.id === selectedOrderId) || orders[0] || null;
 
-  const handleCopyReceipt = useCallback(async (order: Order) => {
-    try {
-      await navigator.clipboard.writeText(buildOrderReceiptText(order));
-      setCopiedReceipt(true);
-      setToastMessage('📋 Comprobante copiado al portapapeles.');
-      setTimeout(() => {
-        setCopiedReceipt(false);
-        setToastMessage(null);
-      }, 2500);
-    } catch {
-      setToastMessage('⚠️ No se pudo copiar al portapapeles en este navegador.');
-      setTimeout(() => setToastMessage(null), 2500);
-    }
-  }, []);
+  const handleCopyReceipt = useCallback(
+    async (order: Order) => {
+      try {
+        await navigator.clipboard.writeText(
+          buildOrderReceiptText(order, storeSettings.businessName)
+        );
+        setCopiedReceipt(true);
+        setToastMessage('📋 Comprobante copiado al portapapeles.');
+        setTimeout(() => {
+          setCopiedReceipt(false);
+          setToastMessage(null);
+        }, 2500);
+      } catch {
+        setToastMessage('⚠️ No se pudo copiar al portapapeles en este navegador.');
+        setTimeout(() => setToastMessage(null), 2500);
+      }
+    },
+    [storeSettings.businessName]
+  );
+
+  const buildOrderWhatsappHref = useCallback(
+    (order: Order) => {
+      const intro = formatStoreWhatsappTemplate(storeSettings, {
+        cliente: order.customer?.name || 'Cliente',
+        pedido: order.orderNumber || order.id,
+      });
+      const receipt = buildOrderReceiptText(order, storeSettings.businessName);
+      return buildWhatsappUrl(order.customer?.phone || '', `${intro}\n\n${receipt}`);
+    },
+    [storeSettings]
+  );
 
   const handleStatusChange = useCallback(
     async (targetStatus: OrderStatus) => {
@@ -301,10 +323,7 @@ export default function AdminOrdersPage() {
                 </button>
                 {selectedOrder.customer?.phone ? (
                   <a
-                    href={buildWhatsappUrl(
-                      selectedOrder.customer.phone,
-                      buildOrderReceiptText(selectedOrder)
-                    )}
+                    href={buildOrderWhatsappHref(selectedOrder)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-admin btn-admin-whatsapp btn-admin-sm"
@@ -341,10 +360,7 @@ export default function AdminOrdersPage() {
               </button>
               {selectedOrder.customer?.phone && (
                 <a
-                  href={buildWhatsappUrl(
-                    selectedOrder.customer.phone,
-                    buildOrderReceiptText(selectedOrder)
-                  )}
+                  href={buildOrderWhatsappHref(selectedOrder)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-admin btn-admin-whatsapp"

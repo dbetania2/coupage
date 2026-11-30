@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { usePublicStoreSettings } from '@/shared/lib/storeSettings';
+import { buildWhatsappUrl } from '@/shared/lib/whatsapp';
 import styles from './CartDrawer.module.css';
 
 export interface CreatedOrderResponse {
@@ -25,6 +27,14 @@ export default function CartConfirmationView({
   createdOrder,
   onCloseCart,
 }: CartConfirmationViewProps) {
+  const storeSettings = usePublicStoreSettings();
+  const storeWhatsappLink = createdOrder
+    ? buildWhatsappUrl(
+        storeSettings.whatsappPhone,
+        `Hola ${storeSettings.businessName}, acabo de enviar la solicitud de pedido ${createdOrder.orderNumber} a nombre de ${createdOrder.customer.name}.`
+      )
+    : '';
+
   return (
     <div className={styles.confirmationBox}>
       <span className={styles.eyebrow}>✓ Solicitud Registrada</span>
@@ -50,7 +60,7 @@ export default function CartConfirmationView({
             <br />• <strong>Entrega / Notas:</strong> {createdOrder.customer.shippingAddress}
             <br />• <strong>Total:</strong> $
             {Number(createdOrder.totalAmount).toLocaleString('es-AR')}
-            <br />• Nuestro equipo se comunicará con vos por <strong>WhatsApp</strong> al número informado para confirmar disponibilidad, pago y envío.
+            <br />• El equipo de <strong>{storeSettings.businessName}</strong> se comunicará con vos por <strong>WhatsApp</strong> dentro de nuestro horario ({storeSettings.openingHours}).
           </>
         ) : (
           <>
@@ -59,10 +69,21 @@ export default function CartConfirmationView({
         )}
       </div>
 
+      {storeWhatsappLink && (
+        <a
+          href={storeWhatsappLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`${styles.ctaPrimary} ${styles.ctaSecondaryMargin}`}
+        >
+          📲 Escribir por WhatsApp al local
+        </a>
+      )}
+
       <button
         type="button"
         onClick={onCloseCart}
-        className={`${styles.ctaPrimary} ${styles.ctaSecondaryMargin}`}
+        className={`${styles.ctaSecondary} ${styles.ctaSecondaryMargin}`}
       >
         Entendido, volver a la tienda
       </button>

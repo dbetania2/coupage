@@ -3,19 +3,21 @@ import cors from 'cors';
 // Configuración de reglas y cabeceras de CORS
 const corsOptions = {
   origin: (origin, callback) => {
-    // Se lee en tiempo de petición para que dotenv.config() ya haya cargado el .env
+    // Se lee en tiempo de petición y normaliza barras finales para evitar falsos rechazos en Render
     const allowedOrigins = (process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || '')
       .split(',')
-      .map((item) => item.trim())
+      .map((item) => item.trim().replace(/\/+$/, ''))
       .filter(Boolean);
 
+    const normalizedOrigin = origin ? origin.trim().replace(/\/+$/, '') : '';
+
     // Permite peticiones sin origen (curl/Postman) o dentro de la lista blanca del .env
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!normalizedOrigin || allowedOrigins.includes(normalizedOrigin)) {
       return callback(null, true);
     }
     return callback(new Error('Acceso no permitido por política de CORS'));
   },
-  methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: [
     'Content-Type',
     'Authorization',

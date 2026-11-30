@@ -1,65 +1,68 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  DEFAULT_STORE_SETTINGS,
+  formatStoreWhatsappTemplate,
+  saveStoreSettingsToServer,
+  StoreSettings,
+  usePublicStoreSettings,
+} from '@/shared/lib/storeSettings';
 
-export interface StoreSettings {
-  businessName: string;
-  whatsappPhone: string;
-  pickupAddress: string;
-  openingHours: string;
-  whatsappTemplate: string;
-}
-
-export const DEFAULT_STORE_SETTINGS: StoreSettings = {
-  businessName: 'Tu Gusto Gourmet',
-  whatsappPhone: '',
-  pickupAddress: 'Julio A. Roca esq. Echeverría, Resistencia, Chaco',
-  openingHours: 'Lunes a Sábados de 9:00 a 20:00 hs',
-  whatsappTemplate:
-    'Hola {cliente}, te escribimos de {negocio} por tu solicitud de pedido {pedido}. ¿Confirmamos disponibilidad y entrega?',
-};
-
-const STORAGE_KEY = 'coupage_store_settings';
-
-// La pantalla de admin solo se renderiza en el cliente (después de validar la sesión), por eso se puede leer localStorage directo
-function loadSettings(): StoreSettings {
-  if (typeof window === 'undefined') return DEFAULT_STORE_SETTINGS;
-  try {
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved) return { ...DEFAULT_STORE_SETTINGS, ...JSON.parse(saved) };
-  } catch {
-    // Si el dato guardado está dañado se usan los valores por defecto
-  }
-  return DEFAULT_STORE_SETTINGS;
-}
+export type { StoreSettings };
+export { DEFAULT_STORE_SETTINGS };
 
 export function useStoreSettings() {
-  const [settings, setSettings] = useState<StoreSettings>(loadSettings);
+  const liveSettings = usePublicStoreSettings();
+  const [settings, setSettings] = useState<StoreSettings>(liveSettings);
+  const [saving, setSaving] = useState<boolean>(false);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
-  const updateField = useCallback(<K extends keyof StoreSettings>(field: K, value: StoreSettings[K]) => {
-    setSettings((prev) => ({ ...prev, [field]: value }));
-  }, []);
+  useEffect(() => {
+    setSettings(liveSettings);
+  }, [liveSettings]);
 
-  const save = useCallback(() => {
+  const updateField = useCallback(
+    <K extends keyof StoreSettings>(field: K, value: StoreSettings[K]) => {
+      setSettings((prev) => ({ ...prev, [field]: value }));
+    },
+    []
+  );
+
+  const save = useCallback(async () => {
+    setSaving(true);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
-      setSavedMessage('✅ Datos comerciales guardados.');
-    } catch {
-      setSavedMessage('⚠️ No se pudieron guardar los datos en este navegador.');
+      const saved = await saveStoreSettingsToServer(settings);
+      setSettings(saved);
+      setSavedMessage('✅ Configuración guardada y aplicada en la tienda.');
+    } catch (err) {
+      setSavedMessage(
+        err instanceof Error
+          ? `⚠️ ${err.message}`
+          : '⚠️ No se pudo sincronizar con el servidor.'
+      );
+    } finally {
+      setSaving(false);
+      setTimeout(() => setSavedMessage(null), 3200);
     }
-    setTimeout(() => setSavedMessage(null), 3000);
   }, [settings]);
 
   const restoreDefaults = useCallback(() => {
     setSettings(DEFAULT_STORE_SETTINGS);
   }, []);
 
-  const previewMessage = settings.whatsappTemplate
-    .replace('{cliente}', 'Juan Pérez')
-    .replace('{negocio}', settings.businessName || 'Tu Gusto Gourmet')
-    .replace('{pedido}', 'ORD-2026-0001');
+  const previewMessage = formatStoreWhatsappTemplate(settings, {
+    cliente: 'Juan Pérez',
+    pedido: 'ORD-2026-0001',
+  });
 
-  return { settings, updateField, save, restoreDefaults, savedMessage, previewMessage };
+  return {
+    settings,
+    saving,
+    updateField,
+    save,
+    restoreDefaults,
+    savedMessage,
+    previewMessage,
+  };
 }
-

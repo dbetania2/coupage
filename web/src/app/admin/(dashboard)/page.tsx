@@ -12,10 +12,15 @@ import {
   toDate,
 } from '@/features/orders/useOrders';
 import { buildWhatsappUrl } from '@/shared/lib/whatsapp';
+import {
+  formatStoreWhatsappTemplate,
+  usePublicStoreSettings,
+} from '@/shared/lib/storeSettings';
 import { AdminPageHeader, AdminAlert } from '@/shared/ui/admin';
 
 // Escritorio original (diseño Figma) conectado a orders-api (GET /api/orders → Firestore)
 export default function AdminDashboardPage() {
+  const storeSettings = usePublicStoreSettings();
   const { orders, loading, updatingId, error, reload, updateOrderStatus } = useOrders();
   const [selectedStatus, setSelectedStatus] = useState<string>('TODOS');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -24,15 +29,32 @@ export default function AdminDashboardPage() {
 
   const selectedOrder = orders.find(o => o.id === selectedOrderId) || orders[0] || null;
 
-  const handleCopyReceipt = useCallback(async (order: Order) => {
-    try {
-      await navigator.clipboard.writeText(buildOrderReceiptText(order));
-      setCopiedReceipt(true);
-      setTimeout(() => setCopiedReceipt(false), 2200);
-    } catch {
-      // Ignorar si el navegador bloquea el portapapeles
-    }
-  }, []);
+  const handleCopyReceipt = useCallback(
+    async (order: Order) => {
+      try {
+        await navigator.clipboard.writeText(
+          buildOrderReceiptText(order, storeSettings.businessName)
+        );
+        setCopiedReceipt(true);
+        setTimeout(() => setCopiedReceipt(false), 2200);
+      } catch {
+        // Ignorar si el navegador bloquea el portapapeles
+      }
+    },
+    [storeSettings.businessName]
+  );
+
+  const buildOrderWhatsappHref = useCallback(
+    (order: Order) => {
+      const intro = formatStoreWhatsappTemplate(storeSettings, {
+        cliente: order.customer?.name || 'Cliente',
+        pedido: order.orderNumber || order.id,
+      });
+      const receipt = buildOrderReceiptText(order, storeSettings.businessName);
+      return buildWhatsappUrl(order.customer?.phone || '', `${intro}\n\n${receipt}`);
+    },
+    [storeSettings]
+  );
 
   const filteredOrders = useMemo(() => orders.filter((order) => {
     const q = searchTerm.toLowerCase();
@@ -309,10 +331,7 @@ export default function AdminDashboardPage() {
                   </button>
                   {selectedOrder.customer?.phone ? (
                     <a
-                      href={buildWhatsappUrl(
-                        selectedOrder.customer.phone,
-                        buildOrderReceiptText(selectedOrder)
-                      )}
+                      href={buildOrderWhatsappHref(selectedOrder)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-admin btn-admin-whatsapp btn-admin-sm"
