@@ -5,12 +5,12 @@ import { AdminPageHeader } from '@/shared/ui/admin';
 import { useStoreSettings } from './useStoreSettings';
 
 export default function AdminSettingsPage() {
-  const { settings, updateField, save, restoreDefaults, savedMessage, previewMessage } =
+  const { settings, saving, updateField, save, restoreDefaults, savedMessage, previewMessage } =
     useStoreSettings();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    save();
+    void save();
   };
 
   return (
@@ -44,7 +44,7 @@ export default function AdminSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="store-pickup" className="admin-label">Dirección de retiro en cava</label>
+              <label htmlFor="store-pickup" className="admin-label">Dirección del local / punto de retiro</label>
               <input
                 id="store-pickup"
                 type="text"
@@ -103,11 +103,20 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="admin-form-actions">
-          <button type="button" onClick={restoreDefaults} className="btn-admin btn-admin-secondary">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={restoreDefaults}
+            className="btn-admin btn-admin-secondary"
+          >
             Restaurar valores
           </button>
-          <button type="submit" className="btn-admin btn-admin-primary btn-admin-wide">
-            Guardar cambios
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn-admin btn-admin-primary btn-admin-wide"
+          >
+            {saving ? 'Guardando...' : 'Guardar cambios'}
           </button>
         </div>
       </form>

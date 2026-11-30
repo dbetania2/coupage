@@ -2,13 +2,32 @@
 
 import React from 'react';
 import { getStatusMeta, formatMoney } from '@/features/orders/useOrders';
+import {
+  formatStoreWhatsappTemplate,
+  StoreSettings,
+  usePublicStoreSettings,
+} from '@/shared/lib/storeSettings';
 import { buildWhatsappUrl } from '@/shared/lib/whatsapp';
 import { AdminPageHeader, AdminAlert } from '@/shared/ui/admin';
 import { useAdminCustomers } from './useAdminCustomers';
 import styles from './customers.module.css';
 
-function WhatsappLink({ phone, name }: { phone: string; name: string }) {
-  const url = buildWhatsappUrl(phone, `Hola ${name}, te escribimos de Tu Gusto Gourmet por tu solicitud de pedido.`);
+function WhatsappLink({
+  phone,
+  name,
+  lastOrderNumber,
+  storeSettings,
+}: {
+  phone: string;
+  name: string;
+  lastOrderNumber: string;
+  storeSettings: StoreSettings;
+}) {
+  const message = formatStoreWhatsappTemplate(storeSettings, {
+    cliente: name,
+    pedido: lastOrderNumber,
+  });
+  const url = buildWhatsappUrl(phone, message);
   if (!url) return <span className={styles.noPhone}>Sin teléfono</span>;
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" className={styles.whatsappBtn}>
@@ -21,6 +40,7 @@ function WhatsappLink({ phone, name }: { phone: string; name: string }) {
 }
 
 export default function AdminCustomersPage() {
+  const storeSettings = usePublicStoreSettings();
   const {
     loading,
     error,
@@ -82,7 +102,12 @@ export default function AdminCustomersPage() {
                 </div>
                 <div className={styles.topRowRight}>
                   <strong className={styles.topAmount}>{formatMoney(c.totalSpent)}</strong>
-                  <WhatsappLink phone={c.phone} name={c.name} />
+                  <WhatsappLink
+                    phone={c.phone}
+                    name={c.name}
+                    lastOrderNumber={c.lastOrderNumber}
+                    storeSettings={storeSettings}
+                  />
                 </div>
               </div>
             ))}
@@ -134,7 +159,14 @@ export default function AdminCustomersPage() {
                     <td>
                       <div>{c.email}</div>
                       <div className="cell-subtitle">{c.phone || '-'}</div>
-                      {c.phone && <WhatsappLink phone={c.phone} name={c.name} />}
+                      {c.phone && (
+                        <WhatsappLink
+                          phone={c.phone}
+                          name={c.name}
+                          lastOrderNumber={c.lastOrderNumber}
+                          storeSettings={storeSettings}
+                        />
+                      )}
                     </td>
                     <td>{c.address}</td>
                     <td><strong>{c.ordersCount}</strong></td>

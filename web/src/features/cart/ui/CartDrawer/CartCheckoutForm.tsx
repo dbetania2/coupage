@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { usePublicStoreSettings } from '@/shared/lib/storeSettings';
 import styles from './CartDrawer.module.css';
 
 interface CartCheckoutFormProps {
@@ -28,13 +29,16 @@ export default function CartCheckoutForm({
   submitError,
   onSubmit,
 }: CartCheckoutFormProps) {
+  const storeSettings = usePublicStoreSettings();
+
   return (
     <>
       <div className={styles.templateNotice}>
         <span className={styles.templateNoticeStrong}>
           📌 Solicitud de Reserva sin pago inmediato
         </span>
-        Completá tus datos para que nuestro equipo verifique disponibilidad en cava y se comunique con vos por WhatsApp para coordinar el pago y la entrega.
+        Completá tus datos para que nuestro equipo confirme stock y coordine pago y entrega por WhatsApp.
+        <br />• <strong>Retiro en local:</strong> {storeSettings.pickupAddress} ({storeSettings.openingHours}).
       </div>
 
       {submitError && (
@@ -97,7 +101,7 @@ export default function CartCheckoutForm({
 
         <div className={styles.formGroup}>
           <label htmlFor="req-notes" className={styles.label}>
-            Dirección de Entrega o Notas de Retiro en Cava *
+            Dirección de Entrega o Notas de Retiro *
           </label>
           <textarea
             id="req-notes"
@@ -107,7 +111,7 @@ export default function CartCheckoutForm({
             value={shippingAddress}
             onChange={(e) => setShippingAddress(e.target.value)}
             className={styles.textarea}
-            placeholder="Ej: Retiro en Julio A. Roca esq. Echeverría o dirección de envío..."
+            placeholder={`Ej: Retiro en ${storeSettings.pickupAddress} o dirección de envío...`}
           />
         </div>
       </form>

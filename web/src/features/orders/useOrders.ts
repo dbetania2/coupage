@@ -201,10 +201,10 @@ export function formatMoney(value: number): string {
   return `$${Number(value || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export function buildOrderReceiptText(order: Order): string {
+export function buildOrderReceiptText(order: Order, businessName = 'Tu Gusto Gourmet'): string {
   const code = order.orderNumber || order.id;
   const lines = [
-    `*TU GUSTO GOURMET — Comprobante y Seguimiento de Pedido*`,
+    `*${businessName.toUpperCase()} — Comprobante y Seguimiento de Pedido*`,
     `Código: *${code}*`,
     `Estado actual: *${order.status}*`,
     `Fecha de solicitud: ${formatDateTime(order.createdAt)}`,

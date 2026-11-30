@@ -192,7 +192,7 @@ test('4. obtenerEstado nunca expone fragmentos de clave ni variables de entorno'
   assert.equal('maskedKey' in status, false);
   assert.equal(typeof status.apiKeyConfigured, 'boolean');
   assert.equal(Array.isArray(status.tools), true);
-  assert.equal(status.tools.length, 4);
+  assert.equal(status.tools.length, 5);
 });
 
 test('5. VerificadorJwtAsimetrico (RS256): verifica token válido y bloquea alg:none, confusión HS256, kid malicioso, exp, aud y jti revocado', async () => {

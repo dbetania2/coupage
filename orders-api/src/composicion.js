@@ -2,6 +2,10 @@ import envConfig from './config/environment.js';
 import { db } from './config/firebase.js';
 import { FirestoreOrderRepository } from './infra/db/FirestoreOrderRepository.js';
 import { FirestoreAiSessionRepository } from './infra/db/FirestoreAiSessionRepository.js';
+import {
+  FirestoreStoreSettingsRepository,
+  InMemoryStoreSettingsRepository,
+} from './infra/db/FirestoreStoreSettingsRepository.js';
 import { InMemoryOrderRepository } from './infra/memoria/InMemoryOrderRepository.js';
 import { CrearPedido } from './aplicacion/casosUso/CrearPedido.js';
 import { ListarPedidos } from './aplicacion/casosUso/ListarPedidos.js';
@@ -12,6 +16,7 @@ import { createAiToolsExecutor } from './infra/ai/aiTools.js';
 import { AsistenteOperativoService } from './aplicacion/servicios/AsistenteOperativoService.js';
 import { AiController } from './infra/http/controladores/aiController.js';
 import { createAiRouter } from './infra/http/rutas/aiRoutes.js';
+import { createSettingsRouter } from './infra/http/rutas/settingsRoutes.js';
 import { getAiRateLimitSnapshot } from './infra/http/middlewares/aiRateLimiter.js';
 
 // Lee desde el archivo .env (PERSISTENCE_ADAPTER=firestore o memory)
@@ -48,3 +53,9 @@ const aiController = new AiController({
   sessionRepository: aiSessionRepository,
 });
 export const aiRouter = createAiRouter(aiController);
+
+// Configuración Comercial de la Tienda
+const storeSettingsRepository = usarAdaptadorEnMemoria
+  ? new InMemoryStoreSettingsRepository()
+  : new FirestoreStoreSettingsRepository(db);
+export const settingsRouter = createSettingsRouter(storeSettingsRepository);

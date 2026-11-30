@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Container from '@/shared/ui/Container';
 import IconButton from '@/shared/ui/IconButton';
 import { useCartUI } from '@/features/cart/context/CartUIContext';
+import { usePublicStoreSettings } from '@/shared/lib/storeSettings';
 import styles from './SiteHeader.module.css';
 
 interface SearchProductResult {
@@ -24,6 +25,7 @@ export default function SiteHeader() {
   const [searchTerm, setSearchTerm] = useState('');
   const [catalogProducts, setCatalogProducts] = useState<SearchProductResult[]>([]);
   const { openCart, totalItems, isSearchOpen, openSearch, closeSearch } = useCartUI();
+  const storeSettings = usePublicStoreSettings();
 
   useEffect(() => {
     if (!isSearchOpen) return;
@@ -78,7 +80,7 @@ export default function SiteHeader() {
                 className={styles.brandLogo}
               />
               <div className={styles.brandTextGroup}>
-                <span className={styles.brandTitle}>TU GUSTO GOURMET</span>
+                <span className={styles.brandTitle}>{storeSettings.businessName.toUpperCase()}</span>
                 <span className={styles.brandSubtitle}>BODEGA &amp; DELICATESSEN</span>
               </div>
             </Link>

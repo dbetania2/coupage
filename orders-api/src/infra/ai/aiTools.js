@@ -31,7 +31,7 @@ export function sanitizeOrderForLLM(order) {
 }
 
 /**
- * Definición declarativa de las 4 herramientas de solo lectura en formato JSON Schema
+ * Definición declarativa de las herramientas de solo lectura en formato JSON Schema
  */
 export const AI_TOOL_DEFINITIONS = [
   {
@@ -112,10 +112,42 @@ export const AI_TOOL_DEFINITIONS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'analyze_orders',
+      description:
+        'Herramienta flexible de análisis de pedidos para preguntas personalizadas (mejor cliente, cliente que más compra, ventas por día/mes, qué compró un cliente, ventas de un producto, ticket promedio, etc.). Filtra y agrupa pedidos y devuelve ranking con cantidad de pedidos, unidades y monto. Los clientes se devuelven con alias anonimizado.',
+      parameters: {
+        type: 'object',
+        properties: {
+          group_by: {
+            type: 'string',
+            enum: ['customer', 'product', 'status', 'day', 'month'],
+            description: 'Dimensión de agrupación. "customer" para mejores clientes.',
+          },
+          sort_by: {
+            type: 'string',
+            enum: ['revenue', 'orders', 'units'],
+            description: 'Criterio de orden descendente (por defecto revenue).',
+          },
+          status: {
+            type: 'string',
+            description: 'Filtrar por estado. Si se omite se excluyen CANCELADO y RECHAZADO.',
+          },
+          customer: { type: 'string', description: 'Filtrar por nombre de cliente (coincidencia parcial).' },
+          product: { type: 'string', description: 'Filtrar por nombre de producto (coincidencia parcial).' },
+          date_from: { type: 'string', description: 'Fecha inicial ISO (YYYY-MM-DD).' },
+          date_to: { type: 'string', description: 'Fecha final ISO (YYYY-MM-DD).' },
+          limit: { type: 'number', description: 'Máximo de filas (por defecto 10, máx. 25).' },
+        },
+      },
+    },
+  },
 ];
 
 /**
- * Ejecutor de las 4 herramientas de solo lectura
+ * Ejecutor de las herramientas de solo lectura
  */
 export function createAiToolsExecutor({ orderRepository }) {
   const catalogApiUrl = (
@@ -275,6 +307,95 @@ export function createAiToolsExecutor({ orderRepository }) {
             },
           };
         }
+      }
+
+      if (toolName === 'analyze_orders') {
+        const norm = (v) =>
+          String(v ?? '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
+        const groupBy = ['customer', 'product', 'status', 'day', 'month'].includes(args.group_by)
+          ? args.group_by
+          : 'customer';
+        const sortBy = ['revenue', 'orders', 'units'].includes(args.sort_by) ? args.sort_by : 'revenue';
+        const limit = Number(args.limit) > 0 ? Math.min(Number(args.limit), 25) : 10;
+        const statusFilter = args.status ? String(args.status).toUpperCase() : null;
+        const from = args.date_from ? new Date(args.date_from) : null;
+        const to = args.date_to ? new Date(`${args.date_to}T23:59:59.999Z`) : null;
+
+        const allOrders = await orderRepository.obtenerTodos();
+        const rows = new Map();
+        let matched = 0;
+        let totalRevenue = 0;
+
+        for (const ord of allOrders) {
+          const st = ord.status || 'PENDIENTE';
+          if (statusFilter ? st !== statusFilter : st === 'CANCELADO' || st === 'RECHAZADO') continue;
+          const created = ord.createdAt ? new Date(ord.createdAt) : null;
+          if (from && (!created || created < from)) continue;
+          if (to && (!created || created > to)) continue;
+          if (args.customer && !norm(ord.customer?.name).includes(norm(args.customer))) continue;
+          let items = ord.items || [];
+          if (args.product) {
+            items = items.filter((i) => norm(i.productName).includes(norm(args.product)));
+            if (items.length === 0) continue;
+          }
+
+          const alias = sanitizeOrderForLLM(ord).customerAlias;
+          const iso = created && !Number.isNaN(created.getTime()) ? created.toISOString() : '';
+          const keyMap = {
+            customer: String(ord.customer?.email || ord.customer?.name || 'Cliente').toLowerCase(),
+            product: null,
+            status: st,
+            day: iso.slice(0, 10) || 'sin fecha',
+            month: iso.slice(0, 7) || 'sin fecha',
+          };
+          const amountOf = (i) => Number(i.subtotal || i.unitPrice * i.quantity || 0);
+          const orderAmount = args.product
+            ? items.reduce((a, i) => a + amountOf(i), 0)
+            : Number(ord.totalAmount || 0);
+          matched += 1;
+          totalRevenue += orderAmount;
+
+          const bump = (key, label, units, amount) => {
+            const cur = rows.get(key) || { label, orders: 0, units: 0, revenue: 0, lastOrderAt: '' };
+            cur.orders += 1;
+            cur.units += units;
+            cur.revenue += amount;
+            if (iso > cur.lastOrderAt) cur.lastOrderAt = iso;
+            rows.set(key, cur);
+          };
+          const units = items.reduce((a, i) => a + Number(i.quantity || 0), 0);
+          if (groupBy === 'product') {
+            for (const i of items) bump(i.productName || `Prod-${i.productId}`, i.productName, Number(i.quantity || 0), amountOf(i));
+          } else {
+            bump(keyMap[groupBy], groupBy === 'customer' ? alias : keyMap[groupBy], units, orderAmount);
+          }
+        }
+
+        const sortKey = { revenue: 'revenue', orders: 'orders', units: 'units' }[sortBy];
+        const ordered = Array.from(rows.values()).sort(
+          (a, b) => b[sortKey] - a[sortKey] || b.revenue - a.revenue
+        );
+        return {
+          durationMs: Date.now() - startTime,
+          source: 'Análisis de pedidos',
+          result: {
+            groupBy,
+            sortBy,
+            matchedOrders: matched,
+            totalRevenue,
+            averageTicket: matched ? Math.round(totalRevenue / matched) : 0,
+            rows: ordered.slice(0, limit).map((r) => ({
+              name: r.label,
+              orders: r.orders,
+              units: r.units,
+              revenue: r.revenue,
+              lastOrderAt: r.lastOrderAt || null,
+            })),
+          },
+        };
       }
 
       throw new Error('Operación de consulta no soportada.');
