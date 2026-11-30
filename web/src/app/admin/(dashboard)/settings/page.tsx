@@ -1,70 +1,116 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { getAccessToken, getRefreshToken } from '@/lib/auth';
-import { ORDERS_API_URL } from '@/features/orders/useOrders';
+import React from 'react';
 import { AdminPageHeader } from '@/shared/ui/admin';
+import { useStoreSettings } from './useStoreSettings';
 
 export default function AdminSettingsPage() {
-  const [healthStatus, setHealthStatus] = useState<string>('Verificando...');
-  const [readyStatus, setReadyStatus] = useState<string>('Verificando...');
-  const [aiStatus, setAiStatus] = useState<string>('Verificando...');
-  const ordersServerRoot = ORDERS_API_URL.replace(/\/api$/, '');
+  const { settings, updateField, save, restoreDefaults, savedMessage, previewMessage } =
+    useStoreSettings();
 
-  useEffect(() => {
-    fetch(`${ordersServerRoot}/health`)
-      .then((r) => r.json())
-      .then((d) => setHealthStatus(d.status === 'UP' ? 'En línea' : 'Operativo'))
-      .catch(() => setHealthStatus('Sin conexión'));
-
-    fetch(`${ordersServerRoot}/ready`)
-      .then((r) => r.json())
-      .then((d) => setReadyStatus(r => d.status ? 'Conectado y disponible' : r))
-      .catch(() => setReadyStatus('No disponible'));
-
-    fetch(`${ORDERS_API_URL}/ai/status`)
-      .then((r) => r.json())
-      .then((d) =>
-        setAiStatus(
-          d.apiKeyConfigured ? 'En línea · Asistente activo' : 'Disponible en modo local'
-        )
-      )
-      .catch(() => setAiStatus('No disponible'));
-  }, [ordersServerRoot]);
-
-  const hasAccess = typeof window !== 'undefined' && Boolean(getAccessToken());
-  const hasRefresh = typeof window !== 'undefined' && Boolean(getRefreshToken());
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    save();
+  };
 
   return (
     <div>
+      {savedMessage && (
+        <div className="admin-toast" role="status">
+          {savedMessage}
+        </div>
+      )}
+
       <AdminPageHeader
-        eyebrow="Parámetros del Sistema"
-        title="Estado de Servicios y Sesión"
-        subtitle="Monitoreo en tiempo real de la disponibilidad de los servicios operativos y del estado de tu sesión administrativa."
+        eyebrow="Parámetros de la Tienda"
+        title="Configuración Comercial"
+        subtitle="Datos del negocio y canal de WhatsApp que se usan para atender las solicitudes de pedido."
       />
 
-      <div className="admin-grid-2">
-        <section className="admin-card admin-card-stack">
-          <h2 className="admin-card-title">Disponibilidad de Servicios</h2>
-          <div className="admin-info-box admin-info-box-loose">
-            • <strong>Servicio de Catálogo e Inventario:</strong> <code>Activo</code><br />
-            • <strong>Servicio de Gestión de Pedidos:</strong> <code>{healthStatus}</code><br />
-            • <strong>Base de Datos de Pedidos:</strong> <code>{readyStatus}</code>
-          </div>
-        </section>
+      <form onSubmit={handleSubmit} className="admin-form">
+        <div className="admin-grid-2">
+          <section className="admin-card admin-card-stack">
+            <h2 className="admin-card-title">Datos del negocio</h2>
 
-        <section className="admin-card admin-card-stack">
-          <h2 className="admin-card-title">Sesión y Asistente Operativo</h2>
-          <div className="admin-info-box admin-info-box-loose">
-            • <strong>Sesión de Administrador:</strong>{' '}
-            <code>{hasAccess ? 'Activa' : 'No iniciada'}</code><br />
-            • <strong>Renovación Automática de Sesión:</strong>{' '}
-            <code>{hasRefresh ? 'Habilitada' : 'No disponible'}</code><br />
-            • <strong>Asistente Operativo de Cava:</strong>{' '}
-            <code>{aiStatus}</code>
-          </div>
-        </section>
-      </div>
+            <div>
+              <label htmlFor="store-name" className="admin-label">Nombre comercial</label>
+              <input
+                id="store-name"
+                type="text"
+                className="admin-input"
+                value={settings.businessName}
+                onChange={(e) => updateField('businessName', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="store-pickup" className="admin-label">Dirección de retiro en cava</label>
+              <input
+                id="store-pickup"
+                type="text"
+                className="admin-input"
+                value={settings.pickupAddress}
+                onChange={(e) => updateField('pickupAddress', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="store-hours" className="admin-label">Horarios de atención</label>
+              <input
+                id="store-hours"
+                type="text"
+                className="admin-input"
+                value={settings.openingHours}
+                onChange={(e) => updateField('openingHours', e.target.value)}
+              />
+            </div>
+          </section>
+
+          <section className="admin-card admin-card-stack">
+            <h2 className="admin-card-title">Canal de WhatsApp</h2>
+
+            <div>
+              <label htmlFor="store-phone" className="admin-label">WhatsApp oficial de pedidos</label>
+              <input
+                id="store-phone"
+                type="tel"
+                className="admin-input"
+                placeholder="Ej: +54 9 362 400-0000"
+                value={settings.whatsappPhone}
+                onChange={(e) => updateField('whatsappPhone', e.target.value)}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="store-template" className="admin-label">Mensaje plantilla para clientes</label>
+              <textarea
+                id="store-template"
+                rows={4}
+                className="admin-textarea"
+                value={settings.whatsappTemplate}
+                onChange={(e) => updateField('whatsappTemplate', e.target.value)}
+              />
+              <p className="cell-subtitle">
+                Podés usar <code>{'{cliente}'}</code>, <code>{'{negocio}'}</code> y <code>{'{pedido}'}</code>.
+              </p>
+            </div>
+
+            <div className="admin-info-box">
+              <strong className="text-strong d-block mb-xs">Vista previa:</strong>
+              {previewMessage}
+            </div>
+          </section>
+        </div>
+
+        <div className="admin-form-actions">
+          <button type="button" onClick={restoreDefaults} className="btn-admin btn-admin-secondary">
+            Restaurar valores
+          </button>
+          <button type="submit" className="btn-admin btn-admin-primary btn-admin-wide">
+            Guardar cambios
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

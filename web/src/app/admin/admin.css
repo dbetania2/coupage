@@ -261,6 +261,32 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
+/* Variantes de color por estado (toman los tokens --status-* definidos arriba) */
+.kpi-card-pendiente {
+  background: var(--status-pendiente-bg);
+  border-color: var(--status-pendiente-border);
+}
+
+.kpi-card-confirmado {
+  background: var(--status-confirmado-bg);
+  border-color: var(--status-confirmado-border);
+}
+
+.kpi-card-preparado {
+  background: var(--status-preparado-bg);
+  border-color: var(--status-preparado-border);
+}
+
+.kpi-card-entregado {
+  background: var(--status-entregado-bg);
+  border-color: var(--status-entregado-border);
+}
+
+.kpi-card-pendiente .kpi-header { color: var(--status-pendiente-text); }
+.kpi-card-confirmado .kpi-header { color: var(--status-confirmado-text); }
+.kpi-card-preparado .kpi-header { color: var(--status-preparado-text); }
+.kpi-card-entregado .kpi-header { color: var(--status-entregado-text); }
+
 .kpi-header {
   display: flex;
   justify-content: space-between;

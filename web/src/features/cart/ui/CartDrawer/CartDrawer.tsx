@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useCartUI } from '../../context/CartUIContext';
 import CartItemList from './CartItemList';
 import CartCheckoutForm from './CartCheckoutForm';
@@ -29,12 +29,30 @@ export default function CartDrawer() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<CreatedOrderResponse | null>(null);
 
+  const resetOrderForm = useCallback(() => {
+    setCreatedOrder(null);
+    setCustomerName('');
+    setCustomerEmail('');
+    setCustomerPhone('');
+    setShippingAddress('');
+    setSubmitError(null);
+  }, []);
+
+  // Al cerrar después de confirmar un pedido, se limpia todo para que no quede el pedido anterior
+  const handleClose = useCallback(() => {
+    if (createdOrder) {
+      resetOrderForm();
+      setStep('cart');
+    }
+    closeCart();
+  }, [createdOrder, resetOrderForm, setStep, closeCart]);
+
   useEffect(() => {
     if (!isCartOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        closeCart();
+        handleClose();
       }
     };
 
@@ -42,7 +60,7 @@ export default function CartDrawer() {
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isCartOpen, closeCart]);
+  }, [isCartOpen, handleClose]);
 
   if (!isCartOpen) {
     return null;
@@ -122,7 +140,7 @@ export default function CartDrawer() {
   return (
     <div
       className={styles.backdrop}
-      onClick={closeCart}
+      onClick={handleClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="cart-drawer-title"
@@ -142,7 +160,7 @@ export default function CartDrawer() {
           <button
             type="button"
             className={styles.closeBtn}
-            onClick={closeCart}
+            onClick={handleClose}
             aria-label="Cerrar panel de carrito"
           >
             ✕
@@ -153,13 +171,19 @@ export default function CartDrawer() {
         <nav className={styles.wizardBar} aria-label="Pasos de la solicitud de pedido">
           <button
             type="button"
-            onClick={() => setStep('cart')}
+            onClick={() => {
+              if (createdOrder) {
+                resetOrderForm();
+              }
+              setStep('cart');
+            }}
             className={`${styles.stepTab} ${activeStep === 'cart' ? styles.stepTabActive : ''}`}
           >
             1. Carrito ({totalItems})
           </button>
           <button
             type="button"
+            disabled={items.length === 0 || Boolean(createdOrder)}
             onClick={() => setStep('checkout')}
             className={`${styles.stepTab} ${activeStep === 'checkout' ? styles.stepTabActive : ''}`}
           >
@@ -167,6 +191,7 @@ export default function CartDrawer() {
           </button>
           <button
             type="button"
+            disabled={!createdOrder}
             onClick={() => setStep('confirmation')}
             className={`${styles.stepTab} ${activeStep === 'confirmation' ? styles.stepTabActive : ''}`}
           >
@@ -181,7 +206,7 @@ export default function CartDrawer() {
               items={items}
               onUpdateQuantity={updateQuantity}
               onRemoveItem={removeItem}
-              onCloseCart={closeCart}
+              onCloseCart={handleClose}
             />
           )}
 
@@ -203,7 +228,7 @@ export default function CartDrawer() {
           {activeStep === 'confirmation' && (
             <CartConfirmationView
               createdOrder={createdOrder}
-              onCloseCart={closeCart}
+              onCloseCart={handleClose}
             />
           )}
         </div>
@@ -254,7 +279,7 @@ export default function CartDrawer() {
           )}
 
           {activeStep === 'confirmation' && (
-            <button type="button" className={styles.ctaSecondary} onClick={closeCart}>
+            <button type="button" className={styles.ctaSecondary} onClick={handleClose}>
               Cerrar ventana
             </button>
           )}

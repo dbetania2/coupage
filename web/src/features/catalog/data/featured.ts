@@ -1,5 +1,6 @@
 export interface Product {
   id: string;
+  saleModeId?: number;
   name: string;
   subtitle: string;
   price: number;

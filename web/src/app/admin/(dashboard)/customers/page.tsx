@@ -1,69 +1,117 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { useOrders, getStatusMeta, formatMoney } from '@/features/orders/useOrders';
+import React from 'react';
+import { getStatusMeta, formatMoney } from '@/features/orders/useOrders';
+import { buildWhatsappUrl } from '@/shared/lib/whatsapp';
 import { AdminPageHeader, AdminAlert } from '@/shared/ui/admin';
+import { useAdminCustomers } from './useAdminCustomers';
+import styles from './customers.module.css';
 
-interface AggregatedCustomer {
-  key: string;
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
-  ordersCount: number;
-  totalSpent: number;
-  lastStatus: string;
-  lastOrderNumber: string;
+function WhatsappLink({ phone, name }: { phone: string; name: string }) {
+  const url = buildWhatsappUrl(phone, `Hola ${name}, te escribimos de Tu Gusto Gourmet por tu solicitud de pedido.`);
+  if (!url) return <span className={styles.noPhone}>Sin teléfono</span>;
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className={styles.whatsappBtn}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5.2A8.5 8.5 0 1 1 21 11.5z" />
+      </svg>
+      WhatsApp
+    </a>
+  );
 }
 
 export default function AdminCustomersPage() {
-  const { orders, loading, error } = useOrders();
+  const {
+    loading,
+    error,
+    customers,
+    topCustomers,
+    filteredCustomers,
+    searchTerm,
+    setSearchTerm,
+    totalSpentAll,
+  } = useAdminCustomers();
 
-  const customers = useMemo<AggregatedCustomer[]>(() => {
-    const map = new Map<string, AggregatedCustomer>();
-    orders.forEach((order) => {
-      const email = order.customer?.email || 'sin-email';
-      const name = order.customer?.name || 'Cliente';
-      const key = email.toLowerCase();
-      const existing = map.get(key);
-      if (existing) {
-        existing.ordersCount += 1;
-        existing.totalSpent += Number(order.totalAmount || 0);
-      } else {
-        map.set(key, {
-          key,
-          name,
-          email: order.customer?.email || '-',
-          phone: order.customer?.phone || '-',
-          address: order.customer?.shippingAddress || '-',
-          ordersCount: 1,
-          totalSpent: Number(order.totalAmount || 0),
-          lastStatus: order.status,
-          lastOrderNumber: order.orderNumber || order.id,
-        });
-      }
-    });
-    return Array.from(map.values());
-  }, [orders]);
+  const repeatCustomers = customers.filter((c) => c.ordersCount > 1).length;
 
   return (
-    <div>
+    <div className={styles.pageWrapper}>
       <AdminPageHeader
         eyebrow="Directorio de Solicitantes"
         title="Clientes y Datos de Contacto"
-        subtitle={`Compradores registrados en las solicitudes de pedido (${customers.length} clientes únicos).`}
+        subtitle="Compradores registrados en las solicitudes de pedido y su volumen de compra."
       />
 
       {error && <AdminAlert variant="danger">⚠️ {error}</AdminAlert>}
+
+      <div className={styles.summaryGrid}>
+        <div className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Clientes únicos</span>
+          <span className={styles.summaryValue}>{loading ? '…' : customers.length}</span>
+        </div>
+        <div className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Clientes recurrentes</span>
+          <span className={styles.summaryValue}>{loading ? '…' : repeatCustomers}</span>
+        </div>
+        <div className={styles.summaryCard}>
+          <span className={styles.summaryLabel}>Monto total comprado</span>
+          <span className={styles.summaryValue}>{loading ? '…' : formatMoney(totalSpentAll)}</span>
+        </div>
+      </div>
+
+      <section className={styles.topCard} aria-labelledby="top-customers-title">
+        <div>
+          <h2 id="top-customers-title" className={styles.topTitle}>Top 5 clientes por volumen de compra</h2>
+          <p className={styles.topSubtitle}>No se cuentan los pedidos cancelados ni rechazados.</p>
+        </div>
+
+        {topCustomers.length === 0 ? (
+          <p className="text-muted text-sm">Todavía no hay clientes registrados.</p>
+        ) : (
+          <div className={styles.topList}>
+            {topCustomers.map((c, idx) => (
+              <div key={c.key} className={styles.topRow}>
+                <div className={styles.topRowLeft}>
+                  <span className={styles.rankBadge}>{idx + 1}</span>
+                  <div>
+                    <p className={styles.topName}>{c.name}</p>
+                    <p className={styles.topMeta}>
+                      {c.ordersCount} {c.ordersCount === 1 ? 'pedido' : 'pedidos'} · {c.phone || 'Sin teléfono'}
+                    </p>
+                  </div>
+                </div>
+                <div className={styles.topRowRight}>
+                  <strong className={styles.topAmount}>{formatMoney(c.totalSpent)}</strong>
+                  <WhatsappLink phone={c.phone} name={c.name} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <div className={styles.searchRow}>
+        <input
+          type="search"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Buscar por nombre, correo o teléfono..."
+          className={styles.searchInput}
+          aria-label="Buscar clientes"
+        />
+        <span className={styles.countText}>
+          Mostrando {filteredCustomers.length} de {customers.length} clientes
+        </span>
+      </div>
 
       <div className="admin-table-card">
         <table className="admin-table">
           <thead>
             <tr>
               <th>Comprador</th>
-              <th>Contacto (Email / Teléfono)</th>
+              <th>Contacto</th>
               <th>Dirección / Notas de Entrega</th>
-              <th>Solicitudes</th>
+              <th>Pedidos</th>
               <th>Monto Acumulado</th>
               <th>Última Solicitud</th>
             </tr>
@@ -73,22 +121,23 @@ export default function AdminCustomersPage() {
               <tr>
                 <td colSpan={6} className="table-empty-cell">Cargando clientes...</td>
               </tr>
-            ) : customers.length === 0 ? (
+            ) : filteredCustomers.length === 0 ? (
               <tr>
-                <td colSpan={6} className="table-empty-cell">No hay clientes registrados aún.</td>
+                <td colSpan={6} className="table-empty-cell">No se encontraron clientes.</td>
               </tr>
             ) : (
-              customers.map((c) => {
+              filteredCustomers.map((c) => {
                 const meta = getStatusMeta(c.lastStatus);
                 return (
                   <tr key={c.key}>
                     <td><strong>{c.name}</strong></td>
                     <td>
                       <div>{c.email}</div>
-                      <div className="cell-subtitle">{c.phone}</div>
+                      <div className="cell-subtitle">{c.phone || '-'}</div>
+                      {c.phone && <WhatsappLink phone={c.phone} name={c.name} />}
                     </td>
                     <td>{c.address}</td>
-                    <td><strong>{c.ordersCount}</strong> pedido(s)</td>
+                    <td><strong>{c.ordersCount}</strong></td>
                     <td className="text-strong">{formatMoney(c.totalSpent)}</td>
                     <td>
                       <span className={`badge-status ${meta.className}`}>
