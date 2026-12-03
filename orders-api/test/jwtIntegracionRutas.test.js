@@ -11,6 +11,7 @@ import { OrderController } from '../src/infra/http/controladores/orderController
 import { createOrderRouter } from '../src/infra/http/rutas/orderRoutes.js';
 import { createSettingsRouter } from '../src/infra/http/rutas/settingsRoutes.js';
 import { crearSeguridadJwt } from '../src/infra/seguridad/configurarSeguridadJwt.js';
+import corsMiddleware from '../src/infra/http/middlewares/cors.js';
 import errorMiddleware from '../src/infra/http/middlewares/errorMiddleware.js';
 
 // Genera un par de claves RSA para simular los tokens que emite Django
@@ -86,6 +87,7 @@ test('Rutas públicas abiertas (POST /orders, GET /settings) y rutas admin prote
 
   const app = express();
   const jsonMiddleware = express.json();
+  app.use(corsMiddleware);
   app.use(jsonMiddleware);
   app.use('/api/orders', routerOrdenes);
   app.use('/api/settings', routerSettings);
@@ -164,9 +166,13 @@ test('Rutas públicas abiertas (POST /orders, GET /settings) y rutas admin prote
       whatsappTemplate: 'Hola {cliente}, recibimos tu pedido {pedido}.',
     };
     const cuerpoSettings = JSON.stringify(nuevosSettings);
+    const cabecerasMismoOrigen = {
+      'Content-Type': 'application/json',
+      Origin: baseUrl,
+    };
     const opcionesPatchSinToken = {
       method: 'PATCH',
-      headers: cabecerasJson,
+      headers: cabecerasMismoOrigen,
       body: cuerpoSettings,
     };
     const resPatchSettingsSinToken = await fetch(urlSettings, opcionesPatchSinToken);

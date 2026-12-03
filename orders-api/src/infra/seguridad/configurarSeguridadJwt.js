@@ -9,11 +9,27 @@ const KID_POR_DEFECTO = 'coupage-key-1';
 const URL_CATALOGO_POR_DEFECTO = 'http://127.0.0.1:8000/api';
 const TIEMPO_MAXIMO_DESCARGA_MS = 5000;
 
-// Limpia los saltos de línea cuando la clave pública viene en una sola línea desde Render
+// Limpia comillas sobrantes y saltos de línea cuando la clave viene desde el panel de Render
 export function normalizarClavePem(textoCrudo) {
   const texto = String(textoCrudo || '').trim();
-  const textoConSaltos = texto.replace(/\\n/g, '\n');
+  const sinComillas = texto.replace(/^['"]+|['"]+$/g, '').trim();
+  const textoConSaltos = sinComillas.replace(/\\n/g, '\n');
   return textoConSaltos;
+}
+
+// Limpia todas las claves de un diccionario recibido desde Django
+function limpiarDiccionarioClaves(diccionarioCrudo) {
+  const limpio = {};
+  if (!diccionarioCrudo || typeof diccionarioCrudo !== 'object') {
+    return limpio;
+  }
+  const nombresClaves = Object.keys(diccionarioCrudo);
+  for (const kid of nombresClaves) {
+    if (Object.hasOwn(diccionarioCrudo, kid)) {
+      limpio[kid] = normalizarClavePem(diccionarioCrudo[kid]);
+    }
+  }
+  return limpio;
 }
 
 // Obtiene la URL base de Django quitándole barras sobrantes al final
@@ -44,7 +60,8 @@ export async function pedirClavesPublicasADjango() {
       return {};
     }
     const diccionario = await respuesta.json();
-    return diccionario;
+    const diccionarioLimpio = limpiarDiccionarioClaves(diccionario);
+    return diccionarioLimpio;
   } catch {
     return {};
   }

@@ -13,9 +13,10 @@ _PAR_CLAVES_LOCAL: tuple[str, str] | None = None
 
 
 def limpiar_clave_pem(texto_crudo: str) -> str:
-    # Arregla los saltos de línea cuando la clave viene en una sola línea desde Render
+    # Quita espacios, comillas sobrantes de Render y arregla los saltos de línea \n
     texto_sin_espacios = texto_crudo.strip()
-    texto_normalizado = texto_sin_espacios.replace("\\n", "\n")
+    texto_sin_comillas = texto_sin_espacios.strip('"').strip("'").strip()
+    texto_normalizado = texto_sin_comillas.replace("\\n", "\n")
     return texto_normalizado
 
 

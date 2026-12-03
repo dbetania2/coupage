@@ -4,7 +4,7 @@
   "private": true,
   "description": "Catalog Microservice API - Django",
   "scripts": {
-    "dev": "python manage.py runserver 0.0.0.0:8000",
-    "start": "python entrypoint.py"
+    "dev": "test -x ./venv/bin/python && ./venv/bin/python manage.py runserver 0.0.0.0:8000 || python manage.py runserver 0.0.0.0:8000",
+    "start": "test -x ./venv/bin/python && ./venv/bin/python entrypoint.py || python entrypoint.py"
   }
 }
