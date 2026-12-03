@@ -2,10 +2,22 @@ import { Router } from 'express';
 import { validarCrearPedido, validarCambiarEstado } from '../middlewares/orderValidator.js';
 import { crearMiddlewareIdempotencia } from '../middlewares/idempotencyMiddleware.js';
 
-// Fábrica de rutas para inyectar el controlador
-export function createOrderRouter(orderController, { idempotencyOptions = {} } = {}) {
+// Fábrica de rutas para inyectar el controlador y los permisos de seguridad
+export function createOrderRouter(
+  orderController,
+  {
+    idempotencyOptions = {},
+    authMiddlewares = [],
+    optionalAuthMiddleware = null,
+  } = {}
+) {
   const router = Router();
   const idempotencyMiddleware = crearMiddlewareIdempotencia(idempotencyOptions);
+  const listaPermisosAdmin = Array.isArray(authMiddlewares) ? authMiddlewares : [];
+  const listaPermisosCrear = optionalAuthMiddleware
+    ? [optionalAuthMiddleware, idempotencyMiddleware, validarCrearPedido]
+    : [idempotencyMiddleware, validarCrearPedido];
+  const listaPermisosEstado = [...listaPermisosAdmin, validarCambiarEstado];
 
   /**
    * @openapi
@@ -24,14 +36,23 @@ export function createOrderRouter(orderController, { idempotencyOptions = {} } =
    *       200:
    *         description: Lista de pedidos obtenida con éxito.
    */
-  router.get('/', orderController.listar);
-  router.get('/:id', orderController.obtenerPorId);
+  router.get('/', ...listaPermisosAdmin, orderController.listar);
+  router.get('/:id', ...listaPermisosAdmin, orderController.obtenerPorId);
 
   /**
    * @openapi
    * /api/orders:
    *   post:
-   *     summary: Crear una nueva solicitud de pedido
+   *     summary: Crear una nueva solicitud de pedido (público + Idempotency-Key)
+   *     security: []
+   *     parameters:
+   *       - in: header
+   *         name: Idempotency-Key
+   *         required: false
+   *         schema:
+   *           type: string
+   *           example: demo-pedido-001
+   *         description: Clave única para evitar pedidos duplicados ante doble clic o reintentos.
    *     description: Valida el payload con Joi, calcula totales y persiste en Firestore con estado PENDIENTE.
    *     requestBody:
    *       required: true
@@ -95,8 +116,8 @@ export function createOrderRouter(orderController, { idempotencyOptions = {} } =
    *       400:
    *         description: Error de validación en los datos enviados.
    */
-  router.post('/', idempotencyMiddleware, validarCrearPedido, orderController.crear);
-  router.patch('/:id/status', validarCambiarEstado, orderController.cambiarEstado);
+  router.post('/', ...listaPermisosCrear, orderController.crear);
+  router.patch('/:id/status', ...listaPermisosEstado, orderController.cambiarEstado);
 
   return router;
 }

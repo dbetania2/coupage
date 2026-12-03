@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { getAccessToken } from '@/lib/auth';
+import { fetchConTokenAdmin } from '@/lib/authFetch';
 
 export interface StoreSettings {
   businessName: string;
@@ -99,16 +99,16 @@ export function usePublicStoreSettings(): StoreSettings {
 
 export async function saveStoreSettingsToServer(next: StoreSettings): Promise<StoreSettings> {
   const normalized = normalizeSettings(next);
-  const token = getAccessToken();
-
-  const res = await fetch(`${ORDERS_BASE_URL}/settings`, {
+  const urlSettings = `${ORDERS_BASE_URL}/settings`;
+  const cabecerasJson = { 'Content-Type': 'application/json' };
+  const cuerpoJson = JSON.stringify(normalized);
+  const opcionesPatch: RequestInit = {
     method: 'PATCH',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: JSON.stringify(normalized),
-  });
+    headers: cabecerasJson,
+    body: cuerpoJson,
+  };
+
+  const res = await fetchConTokenAdmin(urlSettings, opcionesPatch);
 
   const data = await res.json().catch(() => null);
   if (!res.ok) {

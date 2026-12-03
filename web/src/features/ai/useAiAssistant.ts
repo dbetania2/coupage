@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, createContext, useContext } from 'react';
-import { getAccessToken } from '@/lib/auth';
+import { fetchConTokenAdmin } from '@/lib/authFetch';
 import { ORDERS_API_URL } from '@/features/orders/useOrders';
 
 export interface AiToolTrace {
@@ -144,24 +144,15 @@ function useAiAssistantStore() {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const getHeaders = useCallback(() => {
-    const token = getAccessToken();
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-    return headers;
-  }, []);
-
   const refreshMetadata = useCallback(async () => {
     try {
-      const headers = getHeaders();
-      const [statusRes, sessRes] = await Promise.all([
-        fetch(`${ORDERS_API_URL}/ai/status`, { headers }),
-        fetch(`${ORDERS_API_URL}/ai/sessions`, { headers }),
-      ]);
+      const urlStatus = `${ORDERS_API_URL}/ai/status`;
+      const urlSessions = `${ORDERS_API_URL}/ai/sessions`;
+      const promesas = [
+        fetchConTokenAdmin(urlStatus),
+        fetchConTokenAdmin(urlSessions),
+      ];
+      const [statusRes, sessRes] = await Promise.all(promesas);
 
       if (statusRes.ok) {
         const stData: AiEngineStatus = await statusRes.json();
@@ -174,16 +165,18 @@ function useAiAssistantStore() {
     } catch {
       // Silencioso si orders-api no está corriendo aún
     }
-  }, [getHeaders]);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
-    const headers = getHeaders();
+    const urlStatus = `${ORDERS_API_URL}/ai/status`;
+    const urlSessions = `${ORDERS_API_URL}/ai/sessions`;
 
-    Promise.all([
-      fetch(`${ORDERS_API_URL}/ai/status`, { headers }).then((r) => (r.ok ? r.json() : null)),
-      fetch(`${ORDERS_API_URL}/ai/sessions`, { headers }).then((r) => (r.ok ? r.json() : [])),
-    ])
+    const promesaStatus = fetchConTokenAdmin(urlStatus).then((r) => (r.ok ? r.json() : null));
+    const promesaSessions = fetchConTokenAdmin(urlSessions).then((r) => (r.ok ? r.json() : []));
+    const promesasCarga = [promesaStatus, promesaSessions];
+
+    Promise.all(promesasCarga)
       .then(([stData, sessList]) => {
         if (cancelled) return;
         if (stData) setEngineStatus(stData);
@@ -198,29 +191,25 @@ function useAiAssistantStore() {
     return () => {
       cancelled = true;
     };
-  }, [getHeaders]);
+  }, []);
 
-  const selectSession = useCallback(
-    async (sessionId: string) => {
-      setActiveSessionId(sessionId);
-      setError(null);
-      try {
-        const res = await fetch(`${ORDERS_API_URL}/ai/sessions/${sessionId}`, {
-          headers: getHeaders(),
-        });
-        if (res.ok) {
-          const detail = await res.json();
-          const msgs: AiChatMessage[] = Array.isArray(detail.messages) ? detail.messages : [];
-          setMessages(msgs);
-          const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant');
-          setLastToolTraces(lastAssistant?.toolTraces || []);
-        }
-      } catch {
-        setError('No se pudo cargar la conversación seleccionada.');
+  const selectSession = useCallback(async (sessionId: string) => {
+    setActiveSessionId(sessionId);
+    setError(null);
+    try {
+      const urlDetalle = `${ORDERS_API_URL}/ai/sessions/${sessionId}`;
+      const res = await fetchConTokenAdmin(urlDetalle);
+      if (res.ok) {
+        const detail = await res.json();
+        const msgs: AiChatMessage[] = Array.isArray(detail.messages) ? detail.messages : [];
+        setMessages(msgs);
+        const lastAssistant = [...msgs].reverse().find((m) => m.role === 'assistant');
+        setLastToolTraces(lastAssistant?.toolTraces || []);
       }
-    },
-    [getHeaders]
-  );
+    } catch {
+      setError('No se pudo cargar la conversación seleccionada.');
+    }
+  }, []);
 
   const startNewSession = useCallback(() => {
     setActiveSessionId(null);
@@ -250,17 +239,22 @@ function useAiAssistantStore() {
             ? crypto.randomUUID()
             : `ai-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-        const res = await fetch(`${ORDERS_API_URL}/ai/chat`, {
+        const urlChat = `${ORDERS_API_URL}/ai/chat`;
+        const cabecerasChat = {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        };
+        const datosConsulta = {
+          message: clean,
+          sessionId: activeSessionId,
+        };
+        const cuerpoConsulta = JSON.stringify(datosConsulta);
+        const opcionesPostChat: RequestInit = {
           method: 'POST',
-          headers: {
-            ...getHeaders(),
-            'Idempotency-Key': idempotencyKey,
-          },
-          body: JSON.stringify({
-            message: clean,
-            sessionId: activeSessionId,
-          }),
-        });
+          headers: cabecerasChat,
+          body: cuerpoConsulta,
+        };
+        const res = await fetchConTokenAdmin(urlChat, opcionesPostChat);
 
         const data = await res.json().catch(() => null);
         if (!res.ok || !data) {
@@ -289,7 +283,7 @@ function useAiAssistantStore() {
         setLoading(false);
       }
     },
-    [activeSessionId, getHeaders, loading, refreshMetadata]
+    [activeSessionId, loading, refreshMetadata]
   );
 
   const deleteSession = useCallback(
@@ -300,17 +294,16 @@ function useAiAssistantStore() {
         return;
       }
       try {
-        await fetch(`${ORDERS_API_URL}/ai/sessions/${targetId}`, {
-          method: 'DELETE',
-          headers: getHeaders(),
-        });
+        const urlBorrar = `${ORDERS_API_URL}/ai/sessions/${targetId}`;
+        const opcionesBorrar: RequestInit = { method: 'DELETE' };
+        await fetchConTokenAdmin(urlBorrar, opcionesBorrar);
         startNewSession();
         await refreshMetadata();
       } catch {
         setError('No se pudo eliminar la conversación.');
       }
     },
-    [activeSessionId, getHeaders, refreshMetadata, startNewSession]
+    [activeSessionId, refreshMetadata, startNewSession]
   );
 
   return {

@@ -18,23 +18,40 @@ const PORT = envConfig.port;
 app.use(corsMiddleware);
 app.use(express.json());
 
-// Configuración de Swagger / OpenAPI
+// Configuración de Swagger / OpenAPI con botón Authorize para probar JWT en vivo
+const esquemaBearer = {
+  type: 'http',
+  scheme: 'bearer',
+  bearerFormat: 'JWT',
+  description: 'Pegá acá el token access obtenido en POST /api/token/ de Django.',
+};
+
 const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
     info: {
       title: 'Orders API - Coupage',
       version: '1.0.0',
-      description: 'Microservicio de Gestión y Procesamiento de Pedidos para la plataforma Coupage.'
+      description: 'Microservicio de Gestión de Pedidos y Asistente Operativo para Coupage.',
     },
     servers: [
       {
-        url: `http://127.0.0.1:${PORT}`,
-        description: 'Servidor de Desarrollo Local'
-      }
-    ]
+        url: '/',
+        description: 'Servidor actual (Local o Render)',
+      },
+    ],
+    components: {
+      securitySchemes: {
+        bearerAuth: esquemaBearer,
+      },
+    },
+    security: [
+      {
+        bearerAuth: [],
+      },
+    ],
   },
-  apis: ['./src/servidor.js', './src/infra/http/rutas/*.js']
+  apis: ['./src/servidor.js', './src/infra/http/rutas/*.js'],
 };
 
 const swaggerSpec = swaggerJsdoc(swaggerOptions);
