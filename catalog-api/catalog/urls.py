@@ -2,22 +2,17 @@ from django.contrib import admin
 from django.urls import path, include
 from django.http import HttpRequest, JsonResponse
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from rest_framework.throttling import ScopedRateThrottle
 from rest_framework_simplejwt.views import (
     TokenBlacklistView,
-    TokenObtainPairView,
-    TokenRefreshView,
     TokenVerifyView,
 )
 from django.conf import settings
 from django.conf.urls.static import static
-
-
-class ThrottledTokenObtainPairView(TokenObtainPairView):
-    """Vista de login JWT protegida contra fuerza bruta con ScopedRateThrottle."""
-
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "login"
+from .jwt_auth import (
+    VistaLoginJwt,
+    VistaRefreshJwt,
+    obtener_claves_publicas,
+)
 
 
 def health_check(request: HttpRequest) -> JsonResponse:
@@ -29,19 +24,27 @@ def health_check(request: HttpRequest) -> JsonResponse:
         "version": "1.0.0",
     }
     # Solo expone el enlace a la documentación si Swagger está habilitado
-    if getattr(settings, 'ENABLE_SWAGGER', True):
+    swagger_activo = getattr(settings, 'ENABLE_SWAGGER', True)
+    if swagger_activo:
         response_data["swagger_docs"] = "/api/docs/"
     return JsonResponse(response_data)
 
 
+vista_login = VistaLoginJwt.as_view()
+vista_refresh = VistaRefreshJwt.as_view()
+vista_verify = TokenVerifyView.as_view()
+vista_logout = TokenBlacklistView.as_view()
+urls_productos = include('products.urls')
+
 urlpatterns = [
     path('', health_check, name='health-check'),
     path('admin/', admin.site.urls),
-    path('api/token/', ThrottledTokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
-    path('api/token/verify/', TokenVerifyView.as_view(), name='token_verify'),
-    path('api/token/logout/', TokenBlacklistView.as_view(), name='token_blacklist'),
-    path('api/', include('products.urls')),
+    path('api/token/', vista_login, name='token_obtain_pair'),
+    path('api/token/refresh/', vista_refresh, name='token_refresh'),
+    path('api/token/verify/', vista_verify, name='token_verify'),
+    path('api/token/logout/', vista_logout, name='token_blacklist'),
+    path('api/auth/keys/', obtener_claves_publicas, name='auth_public_keys'),
+    path('api/', urls_productos),
 ]
 
 # OpenAPI / Swagger UI condicional:

@@ -18,6 +18,7 @@ import { AiController } from './infra/http/controladores/aiController.js';
 import { createAiRouter } from './infra/http/rutas/aiRoutes.js';
 import { createSettingsRouter } from './infra/http/rutas/settingsRoutes.js';
 import { getAiRateLimitSnapshot } from './infra/http/middlewares/aiRateLimiter.js';
+import { crearSeguridadJwt } from './infra/seguridad/configurarSeguridadJwt.js';
 
 // Lee desde el archivo .env (PERSISTENCE_ADAPTER=firestore o memory)
 const usarAdaptadorEnMemoria = envConfig.persistenceAdapter === 'memory';
@@ -26,36 +27,50 @@ export const orderRepository = usarAdaptadorEnMemoria
   ? new InMemoryOrderRepository()
   : new FirestoreOrderRepository(db);
 
+// Permisos JWT compartidos para proteger las rutas de administración
+const seguridadJwt = crearSeguridadJwt();
+const { autenticacionOpcional, middlewaresAdmin } = seguridadJwt;
+
 // Casos de uso de Pedidos
 const crearPedido = new CrearPedido(orderRepository);
 const listarPedidos = new ListarPedidos(orderRepository);
 const cambiarEstadoPedido = new CambiarEstadoPedido(orderRepository);
 
-// Controlador y Router de Pedidos
-const orderController = new OrderController({
+// Controlador y Router de Pedidos (POST público, lectura/gestión solo admin)
+const dependenciasPedidos = {
   crearPedido,
   listarPedidos,
   cambiarEstadoPedido,
-  orderRepository
-});
-export const orderRouter = createOrderRouter(orderController);
+  orderRepository,
+};
+const orderController = new OrderController(dependenciasPedidos);
+const opcionesRutasPedidos = {
+  authMiddlewares: middlewaresAdmin,
+  optionalAuthMiddleware: autenticacionOpcional,
+};
+export const orderRouter = createOrderRouter(orderController, opcionesRutasPedidos);
 
-// Módulo Asistente Operativo de IA
+// Módulo Asistente Operativo de IA (solo admin)
 const aiSessionRepository = new FirestoreAiSessionRepository(db);
-const toolsExecutor = createAiToolsExecutor({ orderRepository });
-const asistenteService = new AsistenteOperativoService({
+const dependenciasTools = { orderRepository };
+const toolsExecutor = createAiToolsExecutor(dependenciasTools);
+const dependenciasAsistente = {
   sessionRepository: aiSessionRepository,
   toolsExecutor,
   getRateLimitSnapshot: getAiRateLimitSnapshot,
-});
-const aiController = new AiController({
+};
+const asistenteService = new AsistenteOperativoService(dependenciasAsistente);
+const dependenciasAiController = {
   asistenteService,
   sessionRepository: aiSessionRepository,
-});
-export const aiRouter = createAiRouter(aiController);
+};
+const aiController = new AiController(dependenciasAiController);
+const opcionesRutasAi = { authMiddlewares: middlewaresAdmin };
+export const aiRouter = createAiRouter(aiController, opcionesRutasAi);
 
-// Configuración Comercial de la Tienda
+// Configuración Comercial de la Tienda (GET público, PATCH solo admin)
 const storeSettingsRepository = usarAdaptadorEnMemoria
   ? new InMemoryStoreSettingsRepository()
   : new FirestoreStoreSettingsRepository(db);
-export const settingsRouter = createSettingsRouter(storeSettingsRepository);
+const opcionesRutasSettings = { authMiddlewares: middlewaresAdmin };
+export const settingsRouter = createSettingsRouter(storeSettingsRepository, opcionesRutasSettings);

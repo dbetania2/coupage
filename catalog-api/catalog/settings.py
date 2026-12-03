@@ -7,6 +7,11 @@ from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 from .db_config import get_database_config
+from .jwt_keys import (
+    JWT_AUDIENCE,
+    JWT_ISSUER,
+    obtener_configuracion_claves_jwt,
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -134,12 +139,29 @@ REST_FRAMEWORK = {
     },
 }
 
+# Cargamos las claves RSA asimétricas (privada para firmar y pública para verificar)
+_CONFIG_CLAVES_JWT = obtener_configuracion_claves_jwt()
+JWT_KEY_ID = _CONFIG_CLAVES_JWT['kid']
+JWT_PRIVATE_KEY = _CONFIG_CLAVES_JWT['private_key']
+JWT_PUBLIC_KEY = _CONFIG_CLAVES_JWT['public_key']
+
+DURACION_ACCESS_TOKEN = timedelta(minutes=15)
+DURACION_REFRESH_TOKEN = timedelta(days=1)
+
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+    'ACCESS_TOKEN_LIFETIME': DURACION_ACCESS_TOKEN,
+    'REFRESH_TOKEN_LIFETIME': DURACION_REFRESH_TOKEN,
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATION': True,
+    'ALGORITHM': 'RS256',
+    'SIGNING_KEY': JWT_PRIVATE_KEY,
+    'VERIFYING_KEY': JWT_PUBLIC_KEY,
+    'ISSUER': JWT_ISSUER,
+    'AUDIENCE': JWT_AUDIENCE,
     'AUTH_HEADER_TYPES': ('Bearer',),
+    'AUTH_TOKEN_CLASSES': ('catalog.jwt_auth.CoupageAccessToken',),
+    'TOKEN_OBTAIN_SERIALIZER': 'catalog.jwt_auth.CoupageTokenObtainPairSerializer',
+    'TOKEN_REFRESH_SERIALIZER': 'catalog.jwt_auth.CoupageTokenRefreshSerializer',
 }
 
 SPECTACULAR_SETTINGS = {

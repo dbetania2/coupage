@@ -10,7 +10,17 @@ export function createAiRouter(aiController, { idempotencyOptions = {}, authMidd
     router.use(...authMiddlewares);
   }
 
-  // Estado y diagnóstico del motor de IA + Cuota de Tokens
+  /**
+   * @openapi
+   * /api/ai/status:
+   *   get:
+   *     summary: Estado del motor de IA y herramientas activas (requiere JWT admin)
+   *     responses:
+   *       200:
+   *         description: Estado del modelo y cuota de tokens.
+   *       401:
+   *         description: Falta token JWT válido.
+   */
   router.get('/status', aiController.obtenerEstado);
 
   // Gestión de Sesiones Persistidas en Cloud Firestore (con paginación por cursor y ETag/304)
@@ -21,7 +31,38 @@ export function createAiRouter(aiController, { idempotencyOptions = {}, authMidd
   // Recuperación de eventos perdidos en tiempo real mediante Last-Event-ID o ?desde=seq (Bloque 7.11)
   router.get('/events', aiController.recuperarEventos);
 
-  // Endpoint principal de consulta con Rate Limiting (429 + Retry-After), Idempotency-Key (SHA-256 + 409/422) y Tool Calling
+  /**
+   * @openapi
+   * /api/ai/chat:
+   *   post:
+   *     summary: Consultar al Asistente Operativo de IA (requiere JWT admin)
+   *     parameters:
+   *       - in: header
+   *         name: Idempotency-Key
+   *         required: false
+   *         schema:
+   *           type: string
+   *           example: demo-chat-001
+   *     requestBody:
+   *       required: true
+   *       content:
+   *         application/json:
+   *           schema:
+   *             type: object
+   *             required:
+   *               - message
+   *             properties:
+   *               message:
+   *                 type: string
+   *                 example: ¿Cuál es el mejor cliente y qué compró?
+   *     responses:
+   *       200:
+   *         description: Respuesta generada con datos verificados.
+   *       401:
+   *         description: Token ausente o inválido.
+   *       429:
+   *         description: Límite de consultas por minuto alcanzado.
+   */
   router.post('/chat', aiRateLimiter, idempotencyMiddleware, aiController.chat);
 
   return router;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { getAccessToken } from '@/lib/auth';
+import { fetchConTokenAdmin } from '@/lib/authFetch';
 
 export type OrderStatus = 'PENDIENTE' | 'CONFIRMADO' | 'PREPARADO' | 'ENTREGADO' | 'RECHAZADO' | 'CANCELADO';
 
@@ -345,10 +345,8 @@ export function useOrders() {
     setLoading(true);
     setError(null);
     try {
-      const token = getAccessToken();
-      const res = await fetch(`${ORDERS_API_URL}/orders`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
+      const urlPedidos = `${ORDERS_API_URL}/orders`;
+      const res = await fetchConTokenAdmin(urlPedidos);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setOrders(Array.isArray(data) ? data : []);
@@ -366,18 +364,19 @@ export function useOrders() {
       setUpdatingId(orderId);
       setError(null);
       try {
-        const token = getAccessToken();
-        const res = await fetch(`${ORDERS_API_URL}/orders/${orderId}/status`, {
+        const urlEstado = `${ORDERS_API_URL}/orders/${orderId}/status`;
+        const cabecerasJson = { 'Content-Type': 'application/json' };
+        const datosCambio = {
+          status: newStatus,
+          note: note.trim(),
+        };
+        const cuerpoJson = JSON.stringify(datosCambio);
+        const opcionesPatch: RequestInit = {
           method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({
-            status: newStatus,
-            note: note.trim(),
-          }),
-        });
+          headers: cabecerasJson,
+          body: cuerpoJson,
+        };
+        const res = await fetchConTokenAdmin(urlEstado, opcionesPatch);
 
         const data = await res.json().catch(() => null);
         if (!res.ok) {
@@ -435,10 +434,8 @@ export function useOrders() {
 
   useEffect(() => {
     let cancelled = false;
-    const token = getAccessToken();
-    fetch(`${ORDERS_API_URL}/orders`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
+    const urlPedidos = `${ORDERS_API_URL}/orders`;
+    fetchConTokenAdmin(urlPedidos)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

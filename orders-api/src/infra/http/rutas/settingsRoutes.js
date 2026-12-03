@@ -17,40 +17,46 @@ const storeSettingsSchema = Joi.object({
   }),
 });
 
-export function createSettingsRouter(settingsRepository) {
+export function createSettingsRouter(settingsRepository, { authMiddlewares = [] } = {}) {
   const router = Router();
+  const listaPermisosAdmin = Array.isArray(authMiddlewares) ? authMiddlewares : [];
 
-  // GET /api/settings (público para que la tienda y el panel lean datos vigentes)
-  router.get('/', async (req, res, next) => {
+  // Lectura pública para que la tienda muestre dirección, horarios y WhatsApp
+  async function obtenerConfiguracion(req, res, next) {
     try {
       const settings = await settingsRepository.obtener();
       return res.status(200).json(settings);
     } catch (error) {
       return next(error);
     }
-  });
+  }
 
-  // PATCH /api/settings (guarda los parámetros comerciales en el servidor)
-  router.patch('/', async (req, res, next) => {
+  // Escritura protegida solo para personal autorizado del panel admin
+  async function actualizarConfiguracion(req, res, next) {
     try {
-      const { error, value } = storeSettingsSchema.validate(req.body, {
+      const opcionesValidacion = {
         abortEarly: false,
         stripUnknown: true,
-      });
+      };
+      const { error, value } = storeSettingsSchema.validate(req.body, opcionesValidacion);
       if (error) {
         error.isJoi = true;
         return next(error);
       }
 
       const saved = await settingsRepository.guardar(value);
-      return res.status(200).json({
+      const respuestaOk = {
         message: 'Configuración comercial actualizada.',
         settings: saved,
-      });
+      };
+      return res.status(200).json(respuestaOk);
     } catch (error) {
       return next(error);
     }
-  });
+  }
+
+  router.get('/', obtenerConfiguracion);
+  router.patch('/', ...listaPermisosAdmin, actualizarConfiguracion);
 
   return router;
 }

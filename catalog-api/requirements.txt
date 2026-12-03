@@ -11,7 +11,8 @@ drf-spectacular==0.30.0              #- Generador automático de esquemas OpenAP
 
 # --- Seguridad, Autenticación JWT y CORS ---
 djangorestframework_simplejwt==5.5.1 #- Autenticación stateless con JSON Web Tokens (Access/Refresh, Rotación y Blacklist)
-PyJWT==2.15.1                        # Motor criptográfico para firmar, decodificar y verificar tokens JWT (HS256)
+PyJWT==2.15.1                        # Motor criptográfico para firmar, decodificar y verificar tokens JWT (RS256)
+cryptography==51.0.0                 # Criptografía RSA para firmar y verificar tokens JWT asimétricos (RS256)
 django-cors-headers==4.9.0           #- Control de cabeceras Cross-Origin (CORS) para autorizar peticiones desde el frontend Next.js
 
 # --- Base de Datos y Configuración de Entorno (12-Factor App) ---
